@@ -304,6 +304,16 @@ export async function upsertLink(l: LinkRecord): Promise<void> {
   );
 }
 
+export type LinkStateColumns = Pick<LinkRecord, 'state' | 'suspectChangeId' | 'provenByEvidenceId' | 'provenAt'>;
+
+/** The cached proof state only, so a concurrent task write on the same row is never overwritten (recompute only, ER-27). */
+export async function setLinkState(linkId: string, c: LinkStateColumns, at: string): Promise<void> {
+  await write(
+    'UPDATE tw_link SET state = ?, suspect_change_id = ?, proven_by_evidence_id = ?, proven_at = ?, updated_at = ? WHERE link_id = ?',
+    [c.state, c.suspectChangeId, c.provenByEvidenceId, dt(c.provenAt), dt(at), linkId],
+  );
+}
+
 /** Links of a project plus links from other projects into its artifacts. */
 export async function listLinksTouchingProject(projectId: string): Promise<LinkRecord[]> {
   const rows = await select(

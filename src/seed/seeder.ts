@@ -1,11 +1,11 @@
 // Status: generated, not run
 // Loads the fictional VX-200 demo into Jira from a button (ER-16): a queued job, run by the
 // recompute consumer as the app, with progress in seed:status. A retried job resumes from there.
-import { consumerJira, JiraError, JiraRateLimitError, userJira, type JiraProject } from '../adapters/jira';
+import { consumerJira, JiraError, JiraRateLimitError, standardIssueType, textToAdf, userJira } from '../adapters/jira';
 import { getSeedStatus, setSeedStatus, type SeedStatus } from '../adapters/kvs';
 import { pushRecompute } from '../adapters/queue';
 import * as sql from '../adapters/sql';
-import { jiraLinksOf, syncIssue, textToAdf } from '../consumers/recompute';
+import { jiraLinksOf, syncIssue } from '../consumers/recompute';
 import { AppError } from '../lib/envelope';
 import { newId } from '../lib/ids';
 import { toIso } from '../lib/time';
@@ -188,14 +188,6 @@ async function createProject(leadAccountId: string | undefined) {
       if (!(error instanceof JiraError) || error.status !== 400 || last) throw error;
     }
   }
-}
-
-/** The first standard (not sub-task, not epic) issue type, Task when the project has it. */
-function standardIssueType(project: JiraProject) {
-  const standard = (project.issueTypes ?? []).filter((t) => !t.subtask && (t.hierarchyLevel ?? 0) === 0);
-  const type = standard.find((t) => t.name === 'Task') ?? standard[0];
-  if (!type) throw new AppError('VALIDATION', `Project ${project.key} has no standard issue type to create the demo items with.`);
-  return type;
 }
 
 async function linked(fromId: string, toId: string): Promise<boolean> {

@@ -171,11 +171,12 @@ describe('SQL adapter', () => {
     await db.getProjectByKey(EVIL);
     await db.listLinksTouchingProject(EVIL);
     await db.setLinkTask(EVIL, EVIL, EVIL, '2026-12-19T06:00:00Z');
+    await db.setLinkState(EVIL, { state: 'proven', suspectChangeId: EVIL, provenByEvidenceId: EVIL, provenAt: '2026-12-19T06:00:00Z' }, '2026-12-19T06:00:00Z');
     await db.listChangesForIssues([EVIL]);
     await db.listEvidenceByIds([EVIL]);
     await db.listImpacts([EVIL]);
 
-    expect(prepared.length).toBe(37);
+    expect(prepared.length).toBe(38);
     for (const { query, params } of prepared) {
       expect(query, query).not.toContain(EVIL);
       expect(placeholders(query), query).toBe(params.length);

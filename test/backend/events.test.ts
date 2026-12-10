@@ -56,6 +56,12 @@ describe('onProductEvent', () => {
     ]);
   });
 
+  it('takes the editing user from user.accountId when atlassianId is absent, and sends none when neither is there', async () => {
+    await onProductEvent({ eventType: 'avi:jira:updated:issue', user: { accountId: 'acc-priya' }, issue: { id: '10009' } });
+    await onProductEvent({ eventType: 'avi:jira:updated:issue', issue: { id: '10010' } });
+    expect(pushes.map((p) => p.events[0].body.actorAccountId)).toEqual(['acc-priya', undefined]);
+  });
+
   it('marks both ends of a link and pushes a link event', async () => {
     vi.stubEnv('TW_RECOMPUTE_DELAY_SECONDS', '12');
     await onProductEvent({

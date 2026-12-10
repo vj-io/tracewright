@@ -9,7 +9,10 @@ type IssueLinkPayload = { id?: string | number; sourceIssueId?: string | number;
 
 export type ProductEvent = {
   eventType: string;
+  /** The user behind the event. Issue events are documented with atlassianId; user.accountId is read
+   * too, and the consumer falls back to the changelog author when neither is present (docs/spikes.md). */
   atlassianId?: string;
+  user?: { accountId?: string };
   issue?: { id?: string | number; key?: string };
   // Link events are documented with these fields; whether they sit under `issueLink` is to be
   // confirmed on a live site (spike S3), so both places are read.
@@ -44,7 +47,7 @@ export async function onProductEvent(event: ProductEvent): Promise<void> {
   if (issueId === undefined) return logSkip(event);
   await setPending(String(issueId), at);
   await pushRecompute(
-    [{ type: 'issue', issueId: String(issueId), eventType: event.eventType, actorAccountId: event.atlassianId }],
+    [{ type: 'issue', issueId: String(issueId), eventType: event.eventType, actorAccountId: event.atlassianId ?? event.user?.accountId }],
     delay,
   );
 }

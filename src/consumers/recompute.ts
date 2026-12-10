@@ -4,7 +4,7 @@
 // content hash, so a replayed or late event finds nothing new.
 import * as sql from '../adapters/sql';
 import type { ArtifactRecord, ChangeRecord, LinkRecord } from '../adapters/sql';
-import { consumerJira, ISSUE_FIELDS, JiraError, JiraRateLimitError, type JiraIssue } from '../adapters/jira';
+import { consumerJira, ISSUE_FIELDS, JiraError, JiraRateLimitError, textToAdf, type JiraIssue } from '../adapters/jira';
 import { clearPending, getSettings, getTeamCache } from '../adapters/kvs';
 import { pushGraphSync, pushRecompute, retryLater, type RecomputeEvent } from '../adapters/queue';
 import {
@@ -81,6 +81,10 @@ export async function syncIssue(issueId: string, opts: SyncOptions = {}): Promis
 
   const now = nowIso();
   const content = buildContent(fields.summary ?? '', fields.description);
+  // An escalation raises the revision through its change row (escalateChange), so the revision is
+  // the highest a change reached; the resolver never writes tw_artifact.
+  const changes = existing ? await sql.listChangesByIssue(issueId) : [];
+  const revision = Math.max(existing?.revision ?? 1, ...changes.map((c) => c.toRevision));
   const next: ArtifactRecord = {
     issueId: String(issue.id),
     issueKey: issue.key,
@@ -92,13 +96,13 @@ export async function syncIssue(issueId: string, opts: SyncOptions = {}): Promis
     effSeverity: existing?.effSeverity ?? 1,
     contentText: content,
     contentHash: contentHash(content),
-    revision: existing?.revision ?? 1,
-    ownerAccountId: fields.assignee?.accountId ?? fields.reporter?.accountId ?? null,
+    revision,
+    ownerAccountId: personOf(fields.assignee) ?? personOf(fields.reporter) ?? null,
     fixVersions: (fields.fixVersions ?? []).map((v: { name: string }) => v.name),
     deleted: false,
     createdAt: existing?.createdAt ?? now,
     // Jira's own time: the change time below and the hourly sweep compare against it.
-    updatedAt: fields.updated ? toIso(new Date(fields.updated)) : now,
+    updatedAt: Number.isFinite(Date.parse(fields.updated)) ? toIso(new Date(fields.updated)) : now,
   };
 
   let graphChanged = !existing || existing.deleted || existing.kind !== next.kind || existing.severity !== next.severity;
@@ -112,7 +116,7 @@ export async function syncIssue(issueId: string, opts: SyncOptions = {}): Promis
   } else if (existing.contentHash === next.contentHash) {
     await sql.upsertArtifact(next);
   } else {
-    await recordChange(existing, next, settings, opts.actor);
+    await recordChange(existing, next, changes[0], settings, opts.actor);
   }
 
   // A semantic change (or an escalation) without its impact row yet: readiness before is read
@@ -128,11 +132,18 @@ export async function syncIssue(issueId: string, opts: SyncOptions = {}): Promis
   await clearPending(issueId);
 }
 
-async function recordChange(existing: ArtifactRecord, next: ArtifactRecord, settings: Settings, actor?: string) {
+/**
+ * The account that owns an item for the plan's owner rule. The app's own account (the reporter of
+ * everything the seeder creates) is nobody to send work to, so the rule falls through to the lead.
+ */
+function personOf(user: { accountId?: string; accountType?: string } | null | undefined): string | undefined {
+  return user?.accountId && user.accountType !== 'app' ? user.accountId : undefined;
+}
+
+async function recordChange(existing: ArtifactRecord, next: ArtifactRecord, latest: ChangeRecord | undefined, settings: Settings, actor?: string) {
   // Repair after a crash between the two writes below: the change row exists, the artifact does not show it.
-  const [latest] = await sql.listChangesByIssue(existing.issueId);
   if (latest && latest.afterHash === next.contentHash) {
-    await sql.upsertArtifact({ ...next, revision: latest.toRevision });
+    await sql.upsertArtifact(next);
     return;
   }
   const { classification, reasons } = classify(existing.contentText, next.contentText, {
@@ -144,8 +155,8 @@ async function recordChange(existing: ArtifactRecord, next: ArtifactRecord, sett
     changeId: newId(),
     issueId: existing.issueId,
     projectId: next.projectId,
-    fromRevision: existing.revision,
-    toRevision: existing.revision + (semantic ? 1 : 0),
+    fromRevision: next.revision,
+    toRevision: next.revision + (semantic ? 1 : 0),
     beforeHash: existing.contentHash,
     afterHash: next.contentHash,
     beforeText: existing.contentText,
@@ -307,7 +318,7 @@ export async function evaluateLinks(links: LinkRecord[]): Promise<void> {
       link.provenByEvidenceId === next.provenByEvidenceId &&
       link.provenAt === next.provenAt;
     if (same) continue;
-    await sql.upsertLink({ ...link, ...next, updatedAt: nowIso() });
+    await sql.setLinkState(link.linkId, next, nowIso());
     if (link.state !== next.state) {
       await audit(link.projectId, 'app', 'LINK_STATE_CHANGED', link.linkId, {
         from: link.state,
@@ -440,18 +451,6 @@ async function postImpactRecord(issueId: string, settings: Settings) {
     changeId: change.changeId,
     commentId: comment.id,
   });
-}
-
-/** One paragraph per non-empty line of the plain-text record. */
-export function textToAdf(text: string) {
-  return {
-    type: 'doc',
-    version: 1,
-    content: text
-      .split('\n')
-      .filter((line) => line.trim() !== '')
-      .map((line) => ({ type: 'paragraph', content: [{ type: 'text', text: line }] })),
-  };
 }
 
 // ---------- resync ----------

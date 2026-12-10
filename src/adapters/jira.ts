@@ -197,6 +197,26 @@ export function jiraClient(caller: Caller, options: ClientOptions = {}) {
 
 export type JiraClient = ReturnType<typeof jiraClient>;
 
+/** One paragraph per non-empty line of the plain-text record. */
+export function textToAdf(text: string) {
+  return {
+    type: 'doc',
+    version: 1,
+    content: text
+      .split('\n')
+      .filter((line) => line.trim() !== '')
+      .map((line) => ({ type: 'paragraph', content: [{ type: 'text', text: line }] })),
+  };
+}
+
+/** The first standard (not sub-task, not epic) issue type of a project, Task when it has one. */
+export function standardIssueType(project: JiraProject) {
+  const standard = (project.issueTypes ?? []).filter((t) => !t.subtask && (t.hierarchyLevel ?? 0) === 0);
+  const type = standard.find((t) => t.name === 'Task') ?? standard[0];
+  if (!type) throw new AppError('VALIDATION', `Project ${project.key} has no standard issue type to create issues with.`);
+  return type;
+}
+
 /** The fields getIssue asks for, for searches that should return the same shape. */
 export const ISSUE_FIELDS = ['summary', 'description', 'labels', 'issuetype', 'fixVersions', 'assignee', 'reporter', 'issuelinks', 'project', 'updated'];
 

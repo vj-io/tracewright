@@ -82,6 +82,10 @@ export const fakeSql: typeof Sql = {
     const l = db.links.get(id);
     if (l) db.links.set(id, { ...l, taskIssueKey, taskForChangeId: changeId, updatedAt: at });
   }),
+  setLinkState: guarded((id: string, c: Sql.LinkStateColumns, at: string) => {
+    const l = db.links.get(id);
+    if (l) db.links.set(id, { ...l, ...clone(c), updatedAt: at });
+  }),
   deleteLink: guarded((id: string) => void db.links.delete(id)),
   insertChange: guarded((c: ChangeRecord) => {
     if (db.changes.has(c.changeId)) throw new Error(`duplicate change ${c.changeId}`);
@@ -256,7 +260,7 @@ function issueJson(issue: FakeIssue): JiraIssue {
       issuetype: issue.issuetype,
       fixVersions: issue.fixVersions.map((v) => ({ name: v.name })),
       assignee: issue.assignee ? { accountId: issue.assignee } : null,
-      reporter: { accountId: issue.reporter },
+      reporter: { accountId: issue.reporter, accountType: issue.reporter === APP_USER ? 'app' : 'atlassian' },
       project: { id: project.id, key: project.key },
       updated: issue.updated,
       issuelinks,
@@ -424,6 +428,9 @@ export function editDescription(key: string, find: string, replace: string, acto
   issue.lastEditor = actor;
   return issue.id;
 }
+
+/** The app's own client, for tests that set up Jira data. */
+export const appJira = fakeClient('app');
 
 export function issueByKey(key: string) {
   return issueBy(key);
