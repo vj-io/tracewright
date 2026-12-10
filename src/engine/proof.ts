@@ -75,12 +75,17 @@ export type IndependenceResult =
   | { allowed: true; waivedChangeId?: string }
   | { allowed: false; code: 'INDEPENDENCE_VIOLATION'; changeId: string };
 
+/** The latest semantic change on each end of a link, latest first (zero to two changes). */
+export function latestChangesOnLink(link: Link, changes: Change[]): Change[] {
+  return [link.from, link.to]
+    .map((id) => latestSemanticChange(id, changes))
+    .filter((c): c is Change => c !== undefined)
+    .sort(byLatest);
+}
+
 /** Refuse an attestation by the author of the latest semantic change on either end (spec 6); `ruleOn` is the setting. */
 export function checkIndependence(link: Link, actorId: string, changes: Change[], ruleOn: boolean): IndependenceResult {
-  const own = [link.from, link.to]
-    .map((id) => latestSemanticChange(id, changes))
-    .filter((c): c is Change => c !== undefined && c.actorId === actorId)
-    .sort(byLatest)[0];
+  const own = latestChangesOnLink(link, changes).find((c) => c.actorId === actorId);
   if (!own) return { allowed: true };
   if (!ruleOn) return { allowed: true, waivedChangeId: own.id };
   return { allowed: false, code: 'INDEPENDENCE_VIOLATION', changeId: own.id };
