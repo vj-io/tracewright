@@ -1,13 +1,14 @@
 // Status: run locally
 // Screenshots of every view and designed state, taken from the running mock dev server.
 // It starts nothing: run `npm run dev:mock` first. Usage: node scripts/shots.mjs [name-filter]
-// Env: SHOTS_BASE (default http://127.0.0.1:5173/), SHOTS_OUT (default ../../../artifacts/ui-shots).
+// Env: SHOTS_BASE (default http://127.0.0.1:5173/), SHOTS_OUT (default ../../../artifacts/ui-shots-r2;
+// round 1 lives in ui-shots and is not overwritten).
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 
 const BASE = process.env.SHOTS_BASE ?? 'http://127.0.0.1:5173/';
-const OUT = process.env.SHOTS_OUT ?? fileURLToPath(new URL('../../../../artifacts/ui-shots/', import.meta.url));
+const OUT = process.env.SHOTS_OUT ?? fileURLToPath(new URL('../../../../artifacts/ui-shots-r2/', import.meta.url));
 const only = process.argv[2];
 const PANEL = { width: 680, height: 1100 };
 const PAGE = { width: 1280, height: 900 };
@@ -38,6 +39,9 @@ const SHOTS = [
     },
   },
   { name: 'panel-step2-escalate-dialog', vp: PANEL, url: panel('issue=VENT-13&step=1'), act: (p) => p.getByRole('button', { name: 'Escalate to semantic' }).click() },
+  { name: 'panel-step2-escalate-dialog-dark', vp: PANEL, url: panel('issue=VENT-13&step=1&theme=dark'), act: (p) => p.getByRole('button', { name: 'Escalate to semantic' }).click() },
+  { name: 'panel-step2-hover-vent8', vp: PANEL, url: panel('issue=VENT-8&step=2'), act: (p) => p.getByRole('link', { name: /^VENT-9, Requirement/ }).hover() },
+  { name: 'panel-step2-narrow-list', vp: { width: 520, height: 1100 }, url: panel('issue=VENT-8&step=2') },
   { name: 'panel-step2-dark', vp: PANEL, url: panel('issue=VENT-8&step=2&theme=dark') },
   // Issue panel forced states.
   { name: 'panel-state-loading', vp: PANEL, url: panel('state=loading'), loading: true },
@@ -74,11 +78,30 @@ const SHOTS = [
   { name: 'project-plan-create-tasks-dialog', vp: PAGE, url: project('step=2&tab=plan'), act: (p) => p.getByRole('button', { name: 'Create tasks' }).click() },
   { name: 'project-plan-nothing', vp: PAGE, url: project('step=5&tab=plan') },
   { name: 'project-audit-step5', vp: PAGE, url: project('step=5&tab=audit') },
+  { name: 'project-audit-step5-dark', vp: PAGE, url: project('step=5&tab=audit&theme=dark') },
   { name: 'project-state-setup-pending', vp: PAGE, url: project('state=setup-pending') },
   { name: 'project-state-error', vp: PAGE, url: project('state=error') },
   // Setup page.
   { name: 'setup-five-cards', vp: PAGE, url: setup('step=5') },
-  { name: 'setup-fresh-choices', vp: PAGE, url: setup('state=fresh'), act: (p) => p.getByRole('button', { name: 'Load VX-200 demo' }).click() },
+  { name: 'setup-five-cards-dark', vp: PAGE, url: setup('step=5&theme=dark') },
+  { name: 'setup-fresh', vp: PAGE, url: setup('state=fresh') },
+  { name: 'setup-fresh-create-dialog', vp: PAGE, url: setup('state=fresh'), act: (p) => p.getByRole('button', { name: 'Load VX-200 demo' }).click() },
+  {
+    name: 'setup-fresh-choices',
+    vp: PAGE,
+    url: setup('state=fresh'),
+    act: async (p) => {
+      await p.getByRole('button', { name: 'Use an existing project instead' }).click();
+      await p.getByLabel('Existing project').click();
+      await p.getByText('Infusion Pump IP-7 (INF)').click();
+    },
+  },
+  {
+    name: 'setup-references-open',
+    vp: PAGE,
+    url: setup('step=5'),
+    act: (p) => p.getByText('Demo references (23 issues)').click(),
+  },
   { name: 'setup-seeding-progress', vp: PAGE, url: setup('state=seeding') },
   { name: 'setup-seed-failed', vp: PAGE, url: setup('state=seed-failed') },
   {

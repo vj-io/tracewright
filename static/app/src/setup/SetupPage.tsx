@@ -7,7 +7,6 @@ import Heading from '@atlaskit/heading';
 import Lozenge from '@atlaskit/lozenge';
 import { Box, Inline, Stack, Text, xcss } from '@atlaskit/primitives';
 import SectionMessage from '@atlaskit/section-message';
-import Textfield from '@atlaskit/textfield';
 import type { Kind, Settings, SetupView, TwgStatus } from '@shared/types';
 import { call, type ApiError } from '../api';
 import { ConfirmModal } from '../components/ConfirmModal';
@@ -17,11 +16,11 @@ import { KIND_LABEL } from '../format';
 import { useResolver } from '../hooks';
 import { BenchCard } from './BenchCard';
 import { DemoCard } from './DemoCard';
-import { ConfirmToggle, SubHeading, keyFieldStyle } from './parts';
+import { ConfirmToggle, ProjectPicker, SubHeading } from './parts';
 
 export const FOOTER = 'Tracewright supports your quality system. It does not replace it.';
 const SEED_POLL_MS = 1_500;
-const pageStyle = xcss({ maxWidth: '960px' });
+const pageStyle = xcss({ maxWidth: '1100px' });
 
 export function SetupPage() {
   const { state, reload, refresh } = useResolver('getSetup', {});
@@ -83,7 +82,7 @@ function TraceModelCard({ setup, save }: { setup: SetupView; save: (s: Settings)
   const [queued, setQueued] = useState<string | null>(null);
   const key = project.trim().toUpperCase();
   return (
-    <Card title="Trace model" step={2}>
+    <Card title="Trace model" need="optional">
       <Text as="p">
         Issues join the trace model by label or by issue type. Links between them can be of any Jira link type:
         Tracewright reads their meaning from the kinds at each end.
@@ -147,16 +146,9 @@ function TraceModelCard({ setup, save }: { setup: SetupView; save: (s: Settings)
         <Text size="small" color="color.text.subtle">
           Reads every issue and link in the project again and recomputes proof. Use it when numbers look wrong.
         </Text>
-        <Inline space="space.100" alignBlock="end">
-          <Box xcss={keyFieldStyle}>
-            <Textfield
-              aria-label="Project key to re-index"
-              placeholder="Project key"
-              value={project}
-              onChange={(e) => setProject(e.currentTarget.value)}
-            />
-          </Box>
-          <Button onClick={() => setConfirming(true)} isDisabled={!/^[A-Z][A-Z0-9_]{1,9}$/.test(key)}>
+        <Inline space="space.100" alignBlock="center" shouldWrap>
+          <ProjectPicker label="Project to re-index" value={key} onChange={setProject} />
+          <Button onClick={() => setConfirming(true)} isDisabled={!key}>
             Re-index project
           </Button>
         </Inline>
@@ -202,8 +194,8 @@ function GraphCard({ setup, save }: { setup: SetupView; save: (s: Settings) => P
   const s = setup.settings;
   const projects = [...new Set([setup.seed?.projectKey, ...s.graphPublishProjects].filter((p): p is string => !!p))];
   return (
-    <Card title="Teamwork Graph" step={4}>
-      <Text as="p">Optional. Everything else works without it.</Text>
+    <Card title="Teamwork Graph" need="optional">
+      <Text as="p">Everything else works without it.</Text>
       <Stack space="space.100">
         <SubHeading>Reading: reviewers from teams</SubHeading>
         {read ? (
@@ -295,7 +287,7 @@ function GraphCard({ setup, save }: { setup: SetupView; save: (s: Settings) => P
 
 function HealthCard({ setup }: { setup: SetupView }) {
   return (
-    <Card title="Health" step={5}>
+    <Card title="Health" need="optional">
       <dl className="tw-dl">
         <dt>Schema version</dt>
         <dd>{setup.schemaVersion === null ? 'Not created yet. Setup is still running.' : String(setup.schemaVersion)}</dd>
