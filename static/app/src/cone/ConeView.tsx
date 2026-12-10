@@ -1,6 +1,6 @@
 // Status: run locally
 // The cone with its notes and a "Show as list" alternative carrying the same content.
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import DynamicTable from '@atlaskit/dynamic-table';
 import Heading from '@atlaskit/heading';
 import { Inline, Stack, Text } from '@atlaskit/primitives';
@@ -10,15 +10,35 @@ import type { ArtifactRef, Cone } from '@shared/types';
 import { KIND_LABEL, plural } from '../format';
 import { ItemRef, Note, StateLozenge } from '../components/ui';
 import { ConeDiagram, ConeLegend } from './ConeDiagram';
+import { GEOMETRY } from './layout';
 
-/** Backends may send the pre-cap node count; the shared type does not carry it yet. */
-type ConeWithTotal = Cone & { totalNodes?: number };
+export const SCORE_HELP = 'Weighted by hazard severity and reach; higher means more to re-verify.';
 
 const isOriginNode = (cone: Cone, ref: ArtifactRef, ring: number) =>
   ring === 0 || (!ref.redacted && !cone.origin.redacted && ref.issueKey === cone.origin.issueKey);
 
-export function ConeView({ cone, heading = 'Impact cone' }: { cone: ConeWithTotal; heading?: string }) {
-  const [asList, setAsList] = useState(false);
+/** Width of the element, kept current; 0 until the first measurement. */
+function useWidth() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    setWidth(el.getBoundingClientRect().width);
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return { ref, width };
+}
+
+export function ConeView({ cone, heading = 'Impact cone', caption }: { cone: Cone; heading?: string; caption?: string }) {
+  const { ref, width } = useWidth();
+  // Below the list threshold the diagram would be too small to read, so the list is the default.
+  const [choice, setChoice] = useState<boolean | null>(null);
+  const narrow = width > 0 && width < GEOMETRY.listBelow;
+  const asList = choice ?? narrow;
   const toggleId = useId();
   const items = cone.nodes.filter((n) => !isOriginNode(cone, n.ref, n.ring));
   const direct = items.filter((n) => n.ring === 1).length;
@@ -29,9 +49,9 @@ export function ConeView({ cone, heading = 'Impact cone' }: { cone: ConeWithTota
           <Heading size="small" as="h3">
             {heading}
           </Heading>
-          <Tooltip content="Sum over the items in the cone of the severity weight (1, 3 or 9), multiplied by 0.7 for each ring beyond the first.">
+          <Tooltip content={SCORE_HELP}>
             {(props) => (
-              <span {...props} tabIndex={0}>
+              <span {...props} tabIndex={0} aria-label={`Impact score ${cone.score.toFixed(1)}. ${SCORE_HELP}`}>
                 <Text size="small" color="color.text.subtle">
                   Impact score{' '}
                 </Text>
@@ -44,14 +64,19 @@ export function ConeView({ cone, heading = 'Impact cone' }: { cone: ConeWithTota
         </Inline>
         <Inline space="space.050" alignBlock="center">
           <label htmlFor={toggleId}>
-            <Text size="small">Show as list</Text>
+            <Text size="small">{narrow && choice === null ? 'Show as list (narrow view)' : 'Show as list'}</Text>
           </label>
-          <Toggle id={toggleId} isChecked={asList} onChange={() => setAsList((v) => !v)} />
+          <Toggle id={toggleId} isChecked={asList} onChange={() => setChoice(!asList)} />
         </Inline>
       </Inline>
       <Text size="small" color="color.text.subtle">
-        {`${plural(items.length, 'item')} reached: ${direct} directly affected, ${items.length - direct} exposed.`}
+        {`${plural(items.length, 'item')} reached: ${direct} directly affected, ${items.length - direct} indirect.`}
       </Text>
+      {caption ? (
+        <Text size="small" color="color.text.subtle">
+          {caption}
+        </Text>
+      ) : null}
       {cone.hiddenCount > 0 ? (
         <Note icon="lock">
           {`${plural(cone.hiddenCount, 'item')} ${cone.hiddenCount === 1 ? 'is' : 'are'} hidden by your Jira permissions.`}
@@ -60,24 +85,27 @@ export function ConeView({ cone, heading = 'Impact cone' }: { cone: ConeWithTota
       {cone.truncated ? (
         <Note icon="info">
           {cone.totalNodes
-            ? `Showing the ${items.length} highest-impact items of ${cone.totalNodes}.`
-            : `Showing the ${items.length} highest-impact items. More items are affected.`}
+            ? // totalNodes counts like nodes.length, origin included when the nodes list it.
+              `Showing ${items.length} of ${cone.totalNodes - (cone.nodes.length - items.length)} items, highest impact first.`
+            : `Showing ${items.length} items, highest impact first. More items are affected.`}
         </Note>
       ) : null}
-      {asList ? (
-        <ConeList cone={cone} />
-      ) : (
-        <Stack space="space.100">
-          <ConeDiagram cone={cone} />
-          <ConeLegend />
-        </Stack>
-      )}
+      <div ref={ref}>
+        {asList ? (
+          <ConeList cone={cone} />
+        ) : (
+          <Stack space="space.100">
+            <ConeDiagram cone={cone} width={width} />
+            <ConeLegend />
+          </Stack>
+        )}
+      </div>
     </Stack>
   );
 }
 
 const RING_TEXT = (ring: number, origin: boolean) =>
-  origin ? 'Changed item' : ring === 1 ? '1, directly affected' : `${ring}, exposed`;
+  origin ? 'Changed item' : ring === 1 ? '1, directly affected' : `${ring}, indirect`;
 
 /** The accessible alternative: one row per item, with every cone link that touches it. */
 export function ConeList({ cone }: { cone: Cone }) {

@@ -94,3 +94,22 @@ export function truncate(text: string, maxPx: number, pxPerChar = 6.2): string {
   const max = Math.max(4, Math.floor(maxPx / pxPerChar));
   return text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`;
 }
+
+/** Shortens from the middle, so two titles that start alike still end differently. */
+export function middleEllipsis(text: string, maxPx: number, pxPerChar = 5.8): string {
+  const max = Math.max(5, Math.floor(maxPx / pxPerChar));
+  if (text.length <= max) return text;
+  const tail = Math.floor((max - 1) / 2);
+  return `${text.slice(0, max - 1 - tail).trimEnd()}…${text.slice(text.length - tail).trimStart()}`;
+}
+
+/** Up to two lines: words fill the first line; whatever remains is shortened from the middle. */
+export function wrapTitle(text: string, maxPx: number, pxPerChar = 5.8): string[] {
+  const max = Math.max(5, Math.floor(maxPx / pxPerChar));
+  if (text.length <= max) return [text];
+  const words = text.split(/\s+/);
+  let first = '';
+  while (words.length && `${first} ${words[0]}`.trim().length <= max) first = `${first} ${words.shift()}`.trim();
+  if (!first) return [middleEllipsis(text, maxPx, pxPerChar)];
+  return [first, middleEllipsis(words.join(' '), maxPx, pxPerChar)];
+}
