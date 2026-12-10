@@ -104,6 +104,7 @@ describe('reference scenario end to end (seeder, recompute, resolvers)', () => {
     });
     expect(panel.cone.nodes).toHaveLength(expected.afterR1Change.coneNodes + 1); // the origin is nodes[0]
     expect(panel.cone.nodes[0]).toMatchObject({ ring: 0, ref: { issueKey: keys.R1 } });
+    expect(panel.cone.totalNodes).toBe(expected.afterR1Change.coneNodes + 1); // counts the origin, like nodes
     expect(panel.cone.score).toBe(expected.afterR1Change.score);
     expect(panel.cone.edges.every((e: any) => e.fromIndex >= 0 && e.toIndex >= 0)).toBe(true);
 
