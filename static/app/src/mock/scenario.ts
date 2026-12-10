@@ -204,9 +204,21 @@ function proof(l: Link, q: Query, st: MockState): Proof {
   return p;
 }
 
+/** Plan owner rules: a re-run goes to the test owner; a re-confirm to the teamwork-graph
+ *  reviewer, else the depended-on item's owner, else the project lead. */
+function ownerOf(l: Link, q: Query) {
+  const dependedOnOwner = OWNER[ART.get(l.to)!.kind];
+  if (l.type === 'verifies') return { ...OWNER.test, source: 'item-owner' as const };
+  if (teamContext(q).status === 'ok') return { ...PEOPLE.priya, source: 'teamwork-graph' as const };
+  return dependedOnOwner.accountId !== CURRENT_USER.accountId
+    ? { ...dependedOnOwner, source: 'item-owner' as const }
+    : { ...PEOPLE.dana, source: 'project-lead' as const };
+}
+
 function linkView(l: Link, q: Query, st: MockState): LinkView {
   const p = proof(l, q, st);
   const changeId = p.suspectSince?.changeId ?? R1_CHANGE;
+  const { accountId, displayName } = ownerOf(l, q);
   return {
     linkId: l.id,
     type: l.type,
@@ -214,6 +226,7 @@ function linkView(l: Link, q: Query, st: MockState): LinkView {
     to: refOf(l.to, q, st),
     ...p,
     taskKey: st.tasks.get(`${l.id}:${changeId}`),
+    ...(p.state === 'proven' ? {} : { owner: { accountId, displayName } }),
   };
 }
 
@@ -257,15 +270,15 @@ const CONE_RING1 = ['C1', 'R2', 'R3', 'T1', 'T2', 'T8'];
 const CONE_RING2 = ['H1', 'T3', 'T4'];
 
 export function cone(q: Query, st: MockState): Cone {
-  const refs = [...CONE_RING1, ...CONE_RING2];
+  // The origin is nodes[0] (ring 0), as the backend sends it.
+  const refs = ['R1', ...CONE_RING1, ...CONE_RING2];
   const nodes: ConeNode[] = refs.map((ref) => ({
     ref: refOf(ref, q, st),
-    ring: CONE_RING1.includes(ref) ? 1 : 2,
+    ring: ref === 'R1' ? 0 : CONE_RING1.includes(ref) ? 1 : 2,
     direction: ART.get(ref)!.kind === 'hazard' || ref === 'C1' ? 'up' : 'down',
   }));
-  // The origin is not in `nodes`; edges reach it through index -1.
-  const indexOf = (ref: string) => (ref === 'R1' ? -1 : refs.indexOf(ref));
-  const inCone = (ref: string) => ref === 'R1' || refs.includes(ref);
+  const indexOf = (ref: string) => refs.indexOf(ref);
+  const inCone = (ref: string) => refs.includes(ref);
   const edges: ConeEdge[] = LINKS.filter((l) => inCone(l.from) && inCone(l.to)).map((l) => ({
     linkId: l.id,
     fromIndex: indexOf(l.from),
@@ -273,7 +286,7 @@ export function cone(q: Query, st: MockState): Cone {
     type: l.type,
     state: proof(l, q, st).state,
   }));
-  const result: Cone & { totalNodes?: number } = {
+  const result: Cone = {
     changeId: R1_CHANGE,
     origin: refOf('R1', q, st),
     nodes,
@@ -287,10 +300,11 @@ export function cone(q: Query, st: MockState): Cone {
   return result;
 }
 
-/** Forced state "truncated": a 300-node cone cut down from 412, as the engine caps it. */
-function addOverflow(c: Cone & { totalNodes?: number }) {
+/** Forced state "truncated": 300 items (origin not counted) cut down from 412, as the engine caps it.
+ *  totalNodes counts like nodes.length, so it includes the origin. */
+function addOverflow(c: Cone) {
   const r2 = c.nodes.findIndex((n) => !n.ref.redacted && n.ref.issueKey === KEYS.R2);
-  const extra = 300 - c.nodes.length;
+  const extra = 301 - c.nodes.length;
   for (let i = 0; i < extra; i++) {
     const key = `${PROJECT}-${1001 + i}`;
     c.nodes.push({
@@ -301,7 +315,7 @@ function addOverflow(c: Cone & { totalNodes?: number }) {
     c.edges.push({ linkId: `syn-${i}`, fromIndex: c.nodes.length - 1, toIndex: r2, type: 'verifies', state: 'proven' });
   }
   c.truncated = true;
-  c.totalNodes = 412;
+  c.totalNodes = 413;
   c.score = Math.round((72.9 + extra * 9 * 0.7) * 10) / 10;
 }
 
@@ -376,7 +390,6 @@ export function teamContext(q: Query): TeamContext {
 
 export function plan(q: Query, st: MockState): PlanItem[] {
   if (q.flags.has('empty')) return [];
-  const graphOk = teamContext(q).status === 'ok';
   const items = allLinks(q, st)
     .map((link, i) => ({ link, l: LINKS[i] }))
     .filter(({ link }) => (link.type === 'verifies' ? link.state !== 'proven' : link.state === 'suspect'))
@@ -392,14 +405,7 @@ export function plan(q: Query, st: MockState): PlanItem[] {
         : changeId === R6_CHANGE
           ? `${KEYS.R6} was escalated to a semantic change. Confirm the link still holds.`
           : `${KEYS.R1} changed (number 20 → 30). Confirm the link still holds.`;
-      const dependedOnOwner = OWNER[target.kind];
-      const owner = rerun
-        ? { ...OWNER.test, source: 'item-owner' as const }
-        : graphOk
-          ? { ...PEOPLE.priya, source: 'teamwork-graph' as const }
-          : dependedOnOwner.accountId !== CURRENT_USER.accountId
-            ? { ...dependedOnOwner, source: 'item-owner' as const }
-            : { ...PEOPLE.dana, source: 'project-lead' as const };
+      const owner = ownerOf(l, q);
       return {
         key,
         type: rerun ? 'rerun' : 'reconfirm',

@@ -108,6 +108,11 @@ const handlers: Handlers = {
   },
   listAudit: (p, q) => ok(S.audit(q, state).filter((r) => !p.action || r.action === p.action).slice(0, p.limit ?? 200)),
   listVersions: () => ok([{ id: '10000', name: '2.4.0' }]),
+  listProjects: () =>
+    ok([
+      { id: '10000', key: S.PROJECT, name: 'VX-200 Ventilator' },
+      { id: '10001', key: 'INF', name: 'Infusion Pump IP-7' },
+    ]),
 };
 
 export async function invoke(name: string, payload?: Record<string, unknown>): Promise<unknown> {
