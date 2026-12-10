@@ -1,0 +1,127 @@
+# Tracewright
+
+Tracewright is a Forge app for Jira that shows what a requirement change left unproven. Teams that build safety-critical software keep hazards, risk controls, requirements and tests as linked Jira issues. When a requirement changes, someone has to work out which links no longer prove anything. Tracewright tells a spelling fix from a changed limit by fixed rules, marks the affected links suspect, shows the impact cone, and turns a link back to proven only when evidence for the current text arrives. It supports your quality system; it does not replace it. All demo data is fictional.
+
+Built for Codegeist 2026, category Apps for Specialized Industries. Licence: MIT.
+
+## Screenshots
+
+From the Custom UI running in mock mode against an in-memory copy of the demo scenario (see "Develop"), not captures of a live Jira site.
+
+| File | Shows |
+|---|---|
+| [project-readiness-step0.png](docs/img/project-readiness-step0.png) | Readiness tab at 95% before any edit |
+| [panel-step1-editorial.png](docs/img/panel-step1-editorial.png) | Issue panel after a spelling fix: "Editorial change: spelling. No links affected." |
+| [panel-step2-banner-cone.png](docs/img/panel-step2-banner-cone.png) | Issue panel after the 20 s to 30 s edit: banner, suspect links, impact cone |
+| [panel-step2-independence-refused.png](docs/img/panel-step2-independence-refused.png) | The author of a change refused as confirmer |
+| [project-changes-cone-modal.png](docs/img/project-changes-cone-modal.png) | Impact of one change on the Changes tab |
+| [project-readiness-step2.png](docs/img/project-readiness-step2.png) | Readiness tab at 70% |
+| [project-plan-step2-ok.png](docs/img/project-plan-step2-ok.png) | Plan tab with suggested owners |
+| [project-audit-step5.png](docs/img/project-audit-step5.png) | Audit tab |
+| [setup-five-cards.png](docs/img/setup-five-cards.png) | Setup page: demo, trace model, evidence bench, Teamwork Graph, health |
+| [setup-graph-connected.png](docs/img/setup-graph-connected.png) | Teamwork Graph card with the connection and accepted count |
+| [panel-step2-dark.png](docs/img/panel-step2-dark.png) | Issue panel in the dark theme |
+
+![Readiness at 95%](docs/img/project-readiness-step0.png)
+![Impact cone after a semantic change](docs/img/panel-step2-banner-cone.png)
+![Setup page](docs/img/setup-five-cards.png)
+
+## How it works
+
+**Trace model.** An issue joins the model by label (`tw-requirement`, `tw-hazard`, `tw-control`, `tw-test`) or by issue type (Requirement, Hazard, Risk Control, Test Case, Test). Links can be of any Jira link type. Tracewright reads each link's meaning from the kinds of issue at its two ends: verifies, implements, mitigates or derives. Hazard severity comes from the labels `tw-sev-1` to `tw-sev-3`.
+
+**Rule engine.** `src/engine/` is TypeScript with no Forge imports. It normalises the issue summary and description, diffs the old and new text token by token, and classifies the edit. An edit is editorial only when every difference is a format change or a spelling fix. Anything else is semantic. The rules that can fire are `NUMBER`, `NUMBER_WORD`, `UNIT`, `COMPARATOR`, `MODAL`, `NEGATION`, `LOGIC`, `DIRECTION`, `WORD_ADDED`, `WORD_REMOVED` and `WORD_CHANGED`. The rule that fired is shown next to the change. A semantic change raises the item's revision by one.
+
+**Proof follows evidence.** Evidence is a verification run, a confirmation by a person, or a baseline. Each piece records which revision of each item it covers. A link is proven when its latest evidence covers the current revision of both ends. A newer revision makes it suspect. A latest result of fail makes it failed. No evidence means unproven. The engine computes this as a pure function of revisions and evidence; the stored state is a cache. A passing run for the new text proves a link again without anyone clearing a flag. A run for old text does not.
+
+**Independence.** Links between requirements, controls and hazards are re-confirmed by a person with a note. The author of the latest semantic change on either end of the link is refused (`INDEPENDENCE_VIOLATION`). An admin can turn the rule off in Setup, and that change goes into the audit log.
+
+**Impact cone.** From a changed item the engine walks up and down the links, at most 4 steps and 300 items. Each ring is weighted by hazard severity (1, 3 or 9) and a decay of 0.7 per ring, which gives the impact score. After a semantic change Tracewright posts a comment on the issue, "Change impact record for VENT-8", unless an admin has turned that off.
+
+**Readiness.** Units are the trace links in scope plus the coverage gaps (a requirement with no test, a hazard with no control). Readiness is proven units over all units. The gate reads Ready only when every unit is proven. Blockers are sorted by severity. The plan lists tests to re-run and links to re-confirm, with a suggested owner for each, and can create one Jira task per item.
+
+**Audit.** Every change, state transition, piece of evidence, confirmation, setting change and task creation is written to `tw_audit`. A source check (`npm run audit:append-only`) fails if any code in `src/` has an UPDATE or DELETE on the audit table.
+
+## Architecture
+
+Everything below is in `manifest.yml` at the commit this README describes.
+
+| Module | Key | Job |
+|---|---|---|
+| `jira:issuePanel` | `tw-proof-panel` | Panel on an issue: links, banner, cone, confirm |
+| `jira:projectPage` | `tw-release-page` | Readiness, Changes, Plan and Audit tabs |
+| `jira:adminPage` | `tw-setup-page` | Demo data, trace model, evidence bench, Teamwork Graph, health |
+| `trigger` | `tw-issue-events` | Issue created, updated, deleted; issue link created, deleted |
+| `trigger` | `tw-lifecycle` | App installed and upgraded: start the schema migration |
+| `consumer` | `tw-recompute-consumer`, `tw-migration-consumer`, `tw-graph-sync-consumer` | Queues `tw-recompute`, `tw-migration`, `tw-graph-sync`, each function with a 900 s timeout |
+| `scheduledTrigger` | `tw-hourly` | Retries migration and graph sync; sweeps for missed Jira events |
+| `webtrigger` | `tw-bench-ingest` | Test benches post verification runs; a token header is the only gate |
+| `sql` | `tw-db` | Forge SQL (MySQL): `tw_artifact`, `tw_link`, `tw_change`, `tw_evidence`, `tw_impact`, `tw_audit` |
+| `graph:connector` | `tw-evidence-connector` | Publishes verification runs as `atlassian:document` objects |
+| `rovo:agent` | `tw-assessor` | Agent "Tracewright Assessor" |
+| `rovo:mcp` | `tw-mcp` | MCP tools: `get-impact-cone`, `list-open-proof`, `get-release-readiness`, `explain-trace`, `plan-reverification` |
+| `action` | six keys | The agent's actions; the first five are read-only and are the MCP tools, `create-reverification-tasks` creates tasks and is agent-only |
+
+Flow. A Jira event marks the issue pending and queues a recompute. The consumer re-reads the issue from Jira as the app, classifies the change, recomputes link states, builds the cone, posts the impact record, and queues a graph sync. Panels and pages read stored results. Every answer is filtered by the asking user's Jira permissions: the backend bulk-fetches the issue keys as that user, and hidden items are shown as hidden with a count.
+
+**Teamwork Graph, read.** The Plan tab runs named GraphQL queries as the signed-in user: `atlassianTeamsBySpace`, `atlassianTeamMembers` and, when the space has no team, `atlassianUserInTeams` for the project lead. At most 6 calls per view, 25 per page, cached for 15 minutes. The result suggests reviewers other than the change author. If the graph is empty or fails, the Plan tab says so and suggests the item owner.
+
+**Teamwork Graph, write.** After an admin connects "Tracewright Evidence" in Atlassian Administration and turns publishing on for a project, each verification run is published through `graph.setObjects` as an `atlassian:document` associated with the Jira keys of the test and the items it covers. Only keys, result and the run summary are published, never requirement text. The document is visible to the Atlassian workspace.
+
+**Rovo agent and MCP.** The manifest ships `rovo:agent` `tw-assessor` with six actions and `rovo:mcp` `tw-mcp` with five tools. The app-level `app.rovo` block is not in the manifest: the schema in `@forge/cli` 16.1.0 rejects it (`docs/spikes.md`, F1), so it is a comment in `manifest.yml` to restore when the CLI accepts it. Whether Atlassian accepts the deployment with the agent and MCP modules and without that block is a live-site check: pending the first live deploy. The actions never call Teamwork Graph and never call a language model.
+
+## Install (judges)
+
+Install link and step-by-step testing instructions (`JUDGES.md`) are added after the first live check. A Jira Cloud site with admin rights is enough; Teamwork Graph, Rovo and MCP steps are optional.
+
+## Develop
+
+Needs Node.js and the Atlassian Forge CLI.
+
+```bash
+npm ci
+npm --prefix static/app ci
+FORGE_CLI=/path/to/forge npm run check   # typecheck, tests, UI build, forge lint
+```
+
+`FORGE_CLI` is needed when `forge` on your `PATH` is not the Atlassian CLI. With the placeholder app id in `manifest.yml`, `forge lint` runs its offline checks only; a logged-in lint needs `forge register` first.
+
+Run the UI against an in-memory backend, no Jira needed:
+
+```bash
+npm --prefix static/app run dev:mock
+```
+
+Open `http://127.0.0.1:5173/` with URL parameters: `module` (`tw-proof-panel`, `tw-release-page` or `tw-setup-page`), `issue` (for example `VENT-8`), `step` (0 to 5, the stage of the demo scenario), `tab` (`plan`), `theme` (`dark`) and `state` (comma-separated forced states, listed in `static/app/src/mock/bridge.ts`). Example: `?module=tw-proof-panel&issue=VENT-8&step=2`.
+
+## Tests
+
+| Command | Result at this commit |
+|---|---|
+| `npm test` | 313 tests in 27 files: 158 rule engine tests in 10 files, plus adapters, resolvers, consumers, actions, web trigger, seeder and scenario |
+| `npm --prefix static/app test` | 132 tests in 11 files (jsdom, mock bridge) |
+| `npm run audit:claims`, `audit:names`, `audit:append-only` | Source checks: no claim words, canonical names, append-only audit |
+
+`test/backend/scenario.e2e.test.ts` runs the reference scenario in memory with fakes at the adapter boundary and the real seeder, consumers and resolvers: seed 95%, typo fix 95%, 20 s to 30 s 70%, bench runs 75%, a failing test fixed 83%, three confirmations by a second person 95%, one impact record comment in all. Fakes prove the code agrees with itself. The checks that need a real site are listed in `docs/spikes.md` under "Needs a live site to confirm".
+
+## Privacy and data
+
+- Forge SQL holds, per tracked issue: key, title, the normalised summary and description text (kept for the next diff), revision, owner account id, fix versions. It also holds links, changes with the rule that fired, evidence, impact runs and the audit log with actor account ids.
+- Forge storage holds settings, the schema version, a hash of the bench token (never the token), the Teamwork Graph connection id and short-lived caches.
+- `manifest.yml` has no `permissions.external`: the app makes no outbound calls. It calls Jira and Teamwork Graph through Forge, and nothing else. No language model is used anywhere.
+- Publishing to Teamwork Graph is off until an admin connects the connector and turns it on per project. Published documents are visible to the Atlassian workspace.
+- The bench URL is public, and the token is its only gate. A refused call is recorded in the audit log.
+- Demo data is fictional.
+
+## Limits
+
+- Tracewright reads the issue summary and description only, not custom fields, comments or attachments.
+- The classifier is conservative with one known gap: two real words of six or more letters that differ by one letter are treated as a spelling fix. Such changes are listed and can be escalated to semantic by a user.
+- Content over 20,000 characters is classified semantic without a diff.
+- Similar products exist. Requirements apps for Jira offer suspect links, and quality-system products cover medical-device traceability.
+- Tracewright supports a quality system. It does not make a product meet a regulation or a standard, and it is not a qualified or approved tool.
+- The app has not been checked against a live Atlassian site by the authors of this text at the commit described here. See `docs/spikes.md`. Status after deployment: pending.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE). Copyright 2026 Tracewright contributors.
