@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Issue panel resolvers: the proof panel, stored cones, the change list, escalation and confirmation.
 // Reads stored state; writes one small row at most and leaves link states to the recompute consumer (ER-27).
 import { userJira, visibleKeys } from '../adapters/jira';

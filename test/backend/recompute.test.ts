@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // The recompute consumer over the in-memory adapters: registration, idempotency, ordering,
 // editorial and semantic changes, the impact record, links and evidence.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

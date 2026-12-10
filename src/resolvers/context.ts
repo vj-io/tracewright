@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // What every resolver handler gets, and the checks they share: payload fields and Jira permissions
 // asked as the calling user (architecture 6).
 import { userJira } from '../adapters/jira';

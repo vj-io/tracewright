@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Readiness, the re-verification plan and task creation over stored state, shared by the resolvers
 // and the Rovo actions. Reads SQL and KVS; the only Jira calls are as the user. Never calls Teamwork
 // Graph: reviewers come from the cached team context (ER-04).

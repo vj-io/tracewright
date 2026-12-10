@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Stored rows as engine data, and the stored project graph the engine and the views read.
 import type { Artifact, Change, Evidence, ImpactCone, Link } from '../engine';
 import * as sql from '../adapters/sql';

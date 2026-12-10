@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // The six Rovo actions (API spec 3). Each reads stored state, filters it as the calling user, never
 // calls Teamwork Graph (ER-04) and answers { summary, ...data, computedAt, hiddenCount } without throwing.
 // Inputs arrive as payload.<input>; payload.context carries the product context (docs/spikes.md).

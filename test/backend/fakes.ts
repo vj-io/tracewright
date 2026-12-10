@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // In-memory stand-ins at the adapter boundary, shared by the backend tests:
 // - fakeSql implements every function of src/adapters/sql.ts over Maps (not SQL text);
 // - fakeJiraModule replaces src/adapters/jira.ts with a small Jira site (issues, links, users, permissions);

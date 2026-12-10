@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // The six Rovo actions over the in-memory adapters, and the rule that they never reach Teamwork Graph.
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

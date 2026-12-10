@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Consumer of tw-recompute (900 s, one event at a time). The only writer of tw_link.state (ER-27).
 // Idempotent and order-safe (ER-11): every issue is re-fetched from Jira as the app and compared by
 // content hash, so a replayed or late event finds nothing new.

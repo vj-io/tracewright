@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // The VX-200 seed module and the seeder, run through the real recompute consumer.
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

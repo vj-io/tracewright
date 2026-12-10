@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Resolvers through the real Resolver definitions over the in-memory adapters.
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

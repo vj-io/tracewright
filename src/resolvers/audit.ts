@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Audit tab resolvers: the list and the CSV export (bonus B1, at most 5,000 rows).
 import * as sql from '../adapters/sql';
 import type { AuditRecord } from '../adapters/sql';

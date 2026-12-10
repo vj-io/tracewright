@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // One `resolver` function serves every resolver name. Each call checks schema:version first
 // (SETUP_PENDING), runs as the calling user and answers an envelope; nothing is thrown to the UI.
 import Resolver from '@forge/resolver';

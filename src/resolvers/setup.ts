@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Setup page resolvers (Jira admin only): state, demo seed, re-index, bench, settings, project list.
 import { getAppContext, webTrigger } from '@forge/api';
 import { userJira } from '../adapters/jira';

@@ -24,17 +24,30 @@ Read on 11 Dec 2026 from the installed packages: `@forge/api` 8.6.0, `@forge/res
 | F14 | `forge lint` offline | `forge lint` | The CLI refused without a login ("Not logged in"). A later run on the same machine got past that check (cause not known; no login was made by this worker) and the server rejected the placeholder id: "value must match regex ^[0-9A-F]{8}-[0-9A-F]{4}-4[0-9A-F]{3}-…" | `npm run lint:forge` runs `forge lint` when it can, and otherwise the CLI's own schema check and client-side linters. Offline it does **not** check scopes needed by code: a planted `requestConfluence` call with no Confluence scope passed. A logged-in lint is still needed. |
 | F15 | Agent prompt wording | "Never say that a requirement, release or product is compliant, certified, validated or safe." | `audit:claims` must find none of those words in `manifest.yml` | Rephrased: "Never claim that a requirement, release or product meets a regulation or a standard, or that it is safe." |
 | F16 | Product and connector event payloads | Link events carry `id`, `sourceIssueId`, `destinationIssueId`, `issueLinkType`; `onConnectionChange` receives the action and the connection id | Neither shape is typed in the installed packages | Both handlers read the fields at the top level or one level down (`issueLink`, `payload`). Confirm in S3 and S5. |
+| F17 | Change author | `onProductEvent` must carry the editing user's account id | Product event payloads are not typed in the installed packages. Jira issue events are documented with `atlassianId` | The queue body takes `event.atlassianId`, else `event.user.accountId`. When neither is there, `recompute` reads the latest changelog author as the app (`GET /rest/api/3/issue/{id}/changelog`), else records `app`. |
+| F18 | Link direction | "derives" etc. run Jira source to destination | REST, not SDK. From memory of Jira: `POST /rest/api/3/issueLink` makes the request's `inwardIssue` the source ("A blocks B" is `inwardIssue: A`). In issue JSON the source lists the other end as `outwardIssue`, the destination lists the source as `inwardIssue` | `jiraLinksOf` reads the ends that way; the seeder sends the dependent as `inwardIssue`. The seeder checks its first link by reading it back. If the site behaves the other way it logs a `console.warn`, deletes the link, recreates it swapped and keeps `linkSwap: true` in `seed:status`. **Confirm on a site**: no warning in the logs and `linkSwap` false. |
+| F19 | Demo project template | "A project type and template a free Jira Cloud site always has" | REST, not SDK | `software` with `com.pyxis.greenhopper.jira:gh-simplified-kanban-classic`; if Jira refuses it, `business` with `com.atlassian.jira-core-project-templates:jira-core-simplified-task-tracking`. Lead: the user who pressed Load demo. Issue type: `Task`, else the project's first standard type at hierarchy level 0. |
+| F20 | Rovo action payload | "Inputs arrive as `payload.<input>` plus `context`" | Not typed in the installed packages | Inputs from `payload.<input>`; the issue and project from `payload.context.jira.issueKey/projectKey` when not given; the project key from the issue key as a last resort. The account id from `payload.context.accountId`, else the handler's second argument `principal.accountId`. Tasks created with no account id are audited with the actor `rovo`. |
+| F21 | Owner of seeded items | Owner = assignee, else reporter | Issues created by the app have the app account as reporter (`accountType: 'app'`) | App accounts are never an owner; seeded items fall through to the project lead. |
+| F22 | `updated` field | n/a | From memory of Jira: `2026-12-19T06:02:11.000+0000` | Stored as `updated_at` when `Date.parse` reads it; the hourly sweep compares whole seconds. |
 
 ## Needs a live site to confirm
 
-1. Forge SQL accepts the six DDL statements as written, including the `--` comments and trailing `;` (the SDK's own DDL also ends with `;`).
+In the order to test them. Each step needs the ones before it.
+
+1. Install and migration: Forge SQL accepts the six DDL statements as written, including the `--` comments and trailing `;`. `getSetup` then answers without `SETUP_PENDING`. KVS accepts keys with `:` (`schema:version`, `pending:<issueId>`, `twg:teams:<projectId>`).
 2. What Forge SQL returns for `DATETIME` (string or `Date`) and `DECIMAL` (string assumed). The mappers accept both.
-3. `INSERT … ON DUPLICATE KEY UPDATE evidence_id = evidence_id` answers `affectedRows` 0 for a duplicate run and 1 for a new one.
-4. KVS accepts keys with `:` (`schema:version`, `pending:<issueId>`, `twg:teams:<projectId>`).
-5. The bulk fetch permission filter (F13) for a user who cannot see one of three issues.
-6. The four evidence document choices in F5, by one `setObjects` and a read-back with `getObjectByExternalId`.
-7. The link event and connection change payloads (F16).
-8. Space, team and user ARI formats used by `adapters/twg.ts` (`ari:cloud:jira:<cloudId>:project/<projectId>`, `ari:cloud:identity::user/<accountId>`), and that `AtlassianUser.id` ends in the account id.
-9. `GET /rest/api/3/serverInfo` as the app gives the site base URL (used for evidence links).
-10. Scopes: a logged-in `forge lint` for `manage:jira-project`, `manage:jira-configuration` and the scopes of `bulkfetch` and `serverInfo`.
-11. Connector icons load from the public repository URL.
+3. Load demo: the project template (F19), the lead, the `Task` issue type, the `Relates` link type, and the link direction (F18: no `console.warn` about swapped links, `seed:status.linkSwap` false). Readiness of 2.4.0 then reads 95%.
+4. Reporter of a seeded issue has `accountType: 'app'` (F21), so owners fall through to the lead.
+5. Edit R1 (VENT-8) as a user: the product event carries the editor (F17), the change is audited with that user, `updated` parses (F22), and the change impact record comment renders as ADF paragraphs.
+6. Link events (add and delete a link in Jira) and their payload (F16).
+7. `GET /rest/api/3/mypermissions` with `EDIT_ISSUES`, `CREATE_ISSUES`, `BROWSE_PROJECTS`, `ADMINISTER` as the user; `GET /rest/api/3/user/bulk` display names.
+8. The bulk fetch permission filter (F13) for a user who cannot see one of three issues: redacted items and `hiddenCount`.
+9. `createTasks` as the user: 6 tasks with the label `tracewright-reverify`, then 6 skipped.
+10. `GET /rest/api/3/serverInfo` as the app gives the site base URL (used for links when the context has none).
+11. Bench: `webTrigger.getUrl('tw-bench-ingest')`, a run posted with the rotated token, `INSERT ... ON DUPLICATE KEY UPDATE evidence_id = evidence_id` answering `affectedRows` 0 for a duplicate run and 1 for a new one.
+12. Rovo actions: the payload shape and where the account id arrives (F20).
+13. `getAppContext().appVersion` in `getSetup` (falls back to `unknown`).
+14. Teamwork Graph: space, team and user ARI formats used by `adapters/twg.ts` (`ari:cloud:jira:<cloudId>:project/<projectId>`, `ari:cloud:identity::user/<accountId>`), and that `AtlassianUser.id` ends in the account id. The four evidence document choices in F5, by one `setObjects` and a read-back with `getObjectByExternalId`. Connector icons load from the public repository URL.
+15. The hourly sweep's JQL (`project = <id> AND updated >= -2h`) as the app.
+16. Scopes: a logged-in `forge lint` for `manage:jira-project`, `manage:jira-configuration` and the scopes of `bulkfetch`, `serverInfo`, `mypermissions` and `user/bulk`.

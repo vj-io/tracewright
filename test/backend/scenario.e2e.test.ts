@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // The PRD section 7 reference scenario end to end, in memory: fakes stand in for SQL, KVS, Jira and
 // the queues at the adapter boundary; the seeder, the recompute consumer and the resolvers are real.
 // Expected numbers come from names.json → scenarioExpected.

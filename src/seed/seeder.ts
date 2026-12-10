@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Loads the fictional VX-200 demo into Jira from a button (ER-16): a queued job, run by the
 // recompute consumer as the app, with progress in seed:status. A retried job resumes from there.
 import { consumerJira, JiraError, JiraRateLimitError, standardIssueType, textToAdf, userJira } from '../adapters/jira';

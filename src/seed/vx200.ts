@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // The VX-200 demo data as a module, so the seeder needs no file access at runtime.
 // test/fixtures/vx200.json is the source: test/backend/seed.test.ts fails if the two differ.
 import type { Kind } from '../shared/types';

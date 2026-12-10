@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // The hourly trigger: migration retry, graph sync retry and the sweep for missed Jira events.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 

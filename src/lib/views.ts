@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Stored rows as the API types the UI and the actions return, filtered by what the calling user may see
 // (architecture 6): one bulk visibility call per response, hidden items replaced by { redacted: true }.
 import { appJira, userJira, visibleKeys } from '../adapters/jira';

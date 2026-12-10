@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Project page resolvers: readiness, the re-verification plan, tasks, team context and versions.
 // getTeamContext is the only caller of Teamwork Graph in the app (ER-04).
 import { userJira } from '../adapters/jira';
