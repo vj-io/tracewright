@@ -1,0 +1,157 @@
+/* Status: run locally */
+/* Global styles that Atlaskit primitives do not cover: plain tables, SVG text, small helpers. */
+body {
+  margin: 0;
+  background: var(--ds-surface, #fff);
+  color: var(--ds-text, #172b4d);
+}
+code {
+  font-size: 0.92em;
+}
+.tw-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.tw-pre {
+  margin: 0;
+  font-family: var(--ds-font-family-code, ui-monospace, Menlo, monospace);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.tw-anchor:focus {
+  outline: none;
+}
+.tw-anchor:focus-visible {
+  outline: 2px solid var(--ds-border-focused, #388bff);
+  outline-offset: 4px;
+}
+
+/* Links table in the issue panel: matches the Atlaskit dynamic table look. */
+.tw-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.tw-table td.tw-nowrap {
+  white-space: nowrap;
+  width: 1%;
+}
+.tw-table th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ds-text-subtle, #44546f);
+  padding: 4px 8px;
+  border-bottom: 2px solid var(--ds-border, #091e4224);
+}
+.tw-table td {
+  padding: 8px;
+  vertical-align: top;
+  border-bottom: 1px solid var(--ds-border, #091e4224);
+  overflow-wrap: anywhere;
+}
+.tw-table .tw-row-flagged td {
+  background: var(--ds-background-danger, #ffeceb);
+}
+.tw-table tr.tw-row-flagged:first-child td,
+.tw-table tr.tw-row-flagged + tr.tw-row-flagged td {
+  border-top: none;
+}
+
+/* Impact cone. */
+.tw-cone-scroll {
+  overflow-x: auto;
+  width: 100%;
+}
+.tw-cone {
+  display: block;
+  font-family: inherit;
+}
+.tw-col-title {
+  font-size: 12px;
+  font-weight: 600;
+}
+.tw-node-key {
+  font-size: 12px;
+  font-weight: 600;
+}
+.tw-node-title {
+  font-size: 11px;
+}
+.tw-badge {
+  font-size: 9.5px;
+  font-weight: 700;
+}
+.tw-node-link {
+  cursor: pointer;
+}
+.tw-node:focus {
+  outline: none;
+}
+.tw-focus {
+  opacity: 0;
+}
+.tw-node:focus-visible .tw-focus,
+.tw-node-link:hover .tw-focus {
+  opacity: 1;
+}
+
+/* Readiness. */
+.tw-hero-number {
+  font-size: 56px;
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.tw-bar {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--ds-background-neutral, #091e420f);
+}
+.tw-bar-seg {
+  min-width: 6px;
+}
+.tw-bar-suspect {
+  background-image: repeating-linear-gradient(135deg, transparent 0 4px, rgba(255, 255, 255, 0.35) 4px 7px);
+}
+.tw-list {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+}
+.tw-list li + li {
+  margin-top: 8px;
+}
+
+/* Setup. */
+.tw-steps {
+  margin: 0;
+  padding-left: 20px;
+}
+.tw-steps li + li {
+  margin-top: 4px;
+}
+.tw-dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 24px;
+  margin: 0;
+}
+.tw-dl dt {
+  font-weight: 600;
+  color: var(--ds-text-subtle, #44546f);
+}
+.tw-dl dd {
+  margin: 0;
+}
+.tw-ref {
+  white-space: nowrap;
+}
