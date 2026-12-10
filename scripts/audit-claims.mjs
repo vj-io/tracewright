@@ -5,7 +5,9 @@ import { join } from 'node:path';
 import { finish, lineOf, read, rel, root, sourceFiles } from './source-files.mjs';
 
 const CLAIM = /\b(compliant|certified|validated|guarantee[sd]?)\b/gi;
-const files = [...sourceFiles(['src', 'static/app/src']), join(root, 'manifest.yml')].filter((f) => existsSync(f));
+// Tests are left out: they spell the forbidden words to check that shipped text never uses them.
+const isTest = (f) => /[\\/]test[\\/]|\.test\.tsx?$/.test(f);
+const files = [...sourceFiles(['src', 'static/app/src']).filter((f) => !isTest(f)), join(root, 'manifest.yml')].filter((f) => existsSync(f));
 const findings = [];
 for (const file of files) {
   const text = read(file);
