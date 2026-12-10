@@ -35,6 +35,13 @@ type ClientOptions = {
 };
 
 export type JiraIssue = { id: string; key: string; self?: string; fields: Record<string, any> };
+export type JiraProject = {
+  id: string;
+  key: string;
+  name: string;
+  lead?: { accountId: string; displayName?: string };
+  issueTypes?: { id: string; name: string; subtask?: boolean; hierarchyLevel?: number }[];
+};
 
 const PERMISSION_CHUNK = 100;
 const DEFAULT_RETRY_AFTER_SECONDS = 5;
@@ -79,10 +86,11 @@ export function jiraClient(caller: Caller, options: ClientOptions = {}) {
   });
 
   const client = {
-    // The field list of API spec 6.1, written into the template so route() does not escape the commas.
+    // The field list of API spec 6.1 plus `updated` (the change time and the hourly sweep), written
+    // into the template so route() does not escape the commas.
     getIssue: (idOrKey: string) =>
       call<JiraIssue>(
-        route`/rest/api/3/issue/${idOrKey}?fields=summary,description,labels,issuetype,fixVersions,assignee,reporter,issuelinks,project`,
+        route`/rest/api/3/issue/${idOrKey}?fields=summary,description,labels,issuetype,fixVersions,assignee,reporter,issuelinks,project,updated`,
         undefined,
         true,
       ),
@@ -124,17 +132,56 @@ export function jiraClient(caller: Caller, options: ClientOptions = {}) {
       await call(route`/rest/api/3/issueLink`, post({ type: { name: typeName }, inwardIssue: { key: inwardKey }, outwardIssue: { key: outwardKey } }));
     },
 
+    listVersions: async (projectIdOrKey: string) =>
+      (await call<{ id: string; name: string }[]>(route`/rest/api/3/project/${projectIdOrKey}/versions`)) ?? [],
+
     getIssueLinkTypes: async () =>
       (await call<{ issueLinkTypes: { id: string; name: string; inward: string; outward: string }[] }>(
         route`/rest/api/3/issueLinkType`,
       )) ?? { issueLinkTypes: [] },
 
     getProject: (idOrKey: string) =>
-      call<{ id: string; key: string; name: string; lead?: { accountId: string; displayName: string } }>(
-        route`/rest/api/3/project/${idOrKey}`,
-        undefined,
-        true,
-      ),
+      call<JiraProject>(route`/rest/api/3/project/${idOrKey}`, undefined, true),
+
+    /** Projects the caller can browse, first 100 by name. */
+    searchProjects: async () =>
+      ((await call<{ values: JiraProject[] }>(route`/rest/api/3/project/search?maxResults=100&orderBy=name`)) ?? { values: [] })
+        .values,
+
+    /** Display names for account ids, 50 per call; unknown ids are left out. */
+    getUsers: async (accountIds: string[]) => {
+      const unique = [...new Set(accountIds)];
+      const users: { accountId: string; displayName: string }[] = [];
+      for (let i = 0; i < unique.length; i += 50) {
+        const params = new URLSearchParams(unique.slice(i, i + 50).map((id) => ['accountId', id]));
+        params.set('maxResults', '50');
+        const page = await call<{ values: { accountId: string; displayName: string }[] }>(route`/rest/api/3/user/bulk?${params}`);
+        users.push(...(page?.values ?? []));
+      }
+      return users;
+    },
+
+    /** Whether the caller holds each permission, in a project when a key is given. */
+    myPermissions: async (permissions: string[], projectKey?: string) => {
+      const params = new URLSearchParams({ permissions: permissions.join(',') });
+      if (projectKey) params.set('projectKey', projectKey);
+      const res = await call<{ permissions: Record<string, { havePermission: boolean }> }>(route`/rest/api/3/mypermissions?${params}`);
+      return Object.fromEntries(permissions.map((p) => [p, res?.permissions?.[p]?.havePermission === true]));
+    },
+
+    /** Author of the latest changelog entry, for events that do not name the user. */
+    latestChangelogAuthor: async (issueIdOrKey: string): Promise<string | undefined> => {
+      type Page = { total?: number; values?: { author?: { accountId?: string } }[] };
+      const first = await call<Page>(route`/rest/api/3/issue/${issueIdOrKey}/changelog?maxResults=1`, undefined, true);
+      const total = first?.total ?? 0;
+      if (total <= 1) return first?.values?.[0]?.author?.accountId;
+      const last = await call<Page>(route`/rest/api/3/issue/${issueIdOrKey}/changelog?startAt=${total - 1}&maxResults=1`, undefined, true);
+      return last?.values?.[0]?.author?.accountId;
+    },
+
+    deleteIssueLink: async (linkId: string) => {
+      await call(route`/rest/api/3/issueLink/${linkId}`, { method: 'DELETE' });
+    },
 
     createProject: async (body: Record<string, unknown>) =>
       (await call<{ id: number | string; key: string }>(route`/rest/api/3/project`, post(body)))!,
@@ -149,6 +196,9 @@ export function jiraClient(caller: Caller, options: ClientOptions = {}) {
 }
 
 export type JiraClient = ReturnType<typeof jiraClient>;
+
+/** The fields getIssue asks for, for searches that should return the same shape. */
+export const ISSUE_FIELDS = ['summary', 'description', 'labels', 'issuetype', 'fixVersions', 'assignee', 'reporter', 'issuelinks', 'project', 'updated'];
 
 export const appJira = jiraClient('app');
 export const userJira = jiraClient('user');

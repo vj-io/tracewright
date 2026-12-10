@@ -140,7 +140,7 @@ describe('SQL adapter', () => {
     await db.getChange(EVIL);
     await db.listChangesByIssue(EVIL);
     await db.listChangesByProject(EVIL, 50);
-    await db.markChangeEscalated(EVIL, EVIL, EVIL, '2026-12-19T06:00:00Z');
+    await db.markChangeEscalated(EVIL, 2, EVIL, EVIL, '2026-12-19T06:00:00Z');
     nextRows = { affectedRows: 1 } as unknown as unknown[];
     await db.insertEvidence(evidence);
     nextRows = [];
@@ -166,7 +166,16 @@ describe('SQL adapter', () => {
     });
     await db.listAudit(EVIL, { action: EVIL, from: '2026-12-01T00:00:00Z', to: '2026-12-31T00:00:00Z', limit: 10 });
 
-    expect(prepared.length).toBe(29);
+    await db.getArtifacts([EVIL, 'b']);
+    await db.listProjects();
+    await db.getProjectByKey(EVIL);
+    await db.listLinksTouchingProject(EVIL);
+    await db.setLinkTask(EVIL, EVIL, EVIL, '2026-12-19T06:00:00Z');
+    await db.listChangesForIssues([EVIL]);
+    await db.listEvidenceByIds([EVIL]);
+    await db.listImpacts([EVIL]);
+
+    expect(prepared.length).toBe(37);
     for (const { query, params } of prepared) {
       expect(query, query).not.toContain(EVIL);
       expect(placeholders(query), query).toBe(params.length);
@@ -266,6 +275,10 @@ describe('SQL adapter', () => {
 
   it('skips the query for an empty id list', async () => {
     expect(await db.listEvidenceForTests([])).toEqual([]);
+    expect(await db.getArtifacts([])).toEqual([]);
+    expect(await db.listChangesForIssues([])).toEqual([]);
+    expect(await db.listEvidenceByIds([])).toEqual([]);
+    expect(await db.listImpacts([])).toEqual([]);
     expect(prepared).toHaveLength(0);
   });
 

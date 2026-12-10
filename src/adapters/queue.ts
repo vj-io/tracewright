@@ -10,7 +10,8 @@ const MAX_EVENTS_PER_PUSH = 50;
 export type RecomputeEvent =
   | { type: 'issue'; issueId: string; eventType: string; actorAccountId?: string }
   | { type: 'link'; linkId: string; sourceIssueId?: string; destinationIssueId?: string; eventType: string }
-  | { type: 'evidence'; evidenceId: string; testIssueId: string }
+  /** A run (testIssueId set) or an attestation or baseline (no test). */
+  | { type: 'evidence'; evidenceId: string; testIssueId?: string }
   | { type: 'resync'; projectId: string; nextPageToken?: string }
   | { type: 'seed'; jobId: string };
 

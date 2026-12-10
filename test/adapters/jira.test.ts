@@ -89,7 +89,7 @@ describe('Jira adapter: requests', () => {
     calls.queue.push(response(404));
     expect(await jira.getIssue('10008')).toBeUndefined();
     expect(urlOf(calls.app[0])).toBe(
-      '/rest/api/3/issue/10008?fields=summary,description,labels,issuetype,fixVersions,assignee,reporter,issuelinks,project',
+      '/rest/api/3/issue/10008?fields=summary,description,labels,issuetype,fixVersions,assignee,reporter,issuelinks,project,updated',
     );
   });
 
@@ -151,5 +151,30 @@ describe('permission filter', () => {
     expect(refs).toEqual([{ redacted: true }]);
     expect(hiddenCount).toBe(0);
     expect(calls.user).toHaveLength(0);
+  });
+});
+
+describe('Jira adapter: phase-2 calls', () => {
+  it('asks for display names in one bulk call with repeated accountId parameters', async () => {
+    calls.queue.push(response(200, { values: [{ accountId: 'a', displayName: 'Marco' }] }));
+    const users = await jiraClient('user').getUsers(['a', 'b', 'a']);
+    expect(users).toEqual([{ accountId: 'a', displayName: 'Marco' }]);
+    expect(urlOf(calls.user[0])).toBe('/rest/api/3/user/bulk?accountId=a&accountId=b&maxResults=50');
+  });
+
+  it('reads my permissions for a project and treats a missing entry as no permission', async () => {
+    calls.queue.push(response(200, { permissions: { EDIT_ISSUES: { havePermission: true } } }));
+    const perms = await jiraClient('user').myPermissions(['EDIT_ISSUES', 'ADMINISTER'], 'VENT');
+    expect(perms).toEqual({ EDIT_ISSUES: true, ADMINISTER: false });
+    expect(urlOf(calls.user[0])).toBe('/rest/api/3/mypermissions?permissions=EDIT_ISSUES%2CADMINISTER&projectKey=VENT');
+  });
+
+  it('finds the author of the latest changelog entry with a second call for the last page', async () => {
+    calls.queue.push(
+      response(200, { total: 3, values: [{ author: { accountId: 'first' } }] }),
+      response(200, { total: 3, values: [{ author: { accountId: 'marco' } }] }),
+    );
+    expect(await jiraClient('app').latestChangelogAuthor('10008')).toBe('marco');
+    expect(urlOf(calls.app[1])).toBe('/rest/api/3/issue/10008/changelog?startAt=2&maxResults=1');
   });
 });

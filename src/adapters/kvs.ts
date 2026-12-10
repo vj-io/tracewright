@@ -81,8 +81,17 @@ export type SeedStatus = {
   projectKey: string;
   createdAt: string;
   issueCount: number;
+  /** Seed ref (H1, R1 ...) to issue key. */
   keyMap: Record<string, string>;
   job: { state: 'running' | 'done' | 'failed'; done: number; total: number; error?: string };
+  // Seeder bookkeeping, so a retried job resumes where it stopped.
+  jobId?: string;
+  mode?: 'new' | 'existing';
+  leadAccountId?: string;
+  idMap?: Record<string, string>;
+  linksDone?: number;
+  /** True when this site reports link ends the other way round from the app's reading. */
+  linkSwap?: boolean;
 };
 
 export async function getSeedStatus(): Promise<SeedStatus | undefined> {

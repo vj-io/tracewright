@@ -217,6 +217,27 @@ export async function markArtifactDeleted(issueId: string, at: string): Promise<
   await write('UPDATE tw_artifact SET deleted = 1, updated_at = ? WHERE issue_id = ?', [dt(at), issueId]);
 }
 
+/** Artifacts by issue id, deleted ones included (links and changes may still name them). */
+export async function getArtifacts(issueIds: string[]): Promise<ArtifactRecord[]> {
+  const unique = [...new Set(issueIds)];
+  if (unique.length === 0) return [];
+  const rows = await select(`SELECT ${ARTIFACT_COLUMNS} FROM tw_artifact WHERE issue_id IN (${marks(unique.length)})`, unique);
+  return rows.map(toArtifact);
+}
+
+export type ProjectRef = { projectId: string; projectKey: string };
+
+/** Projects with at least one live artifact. */
+export async function listProjects(): Promise<ProjectRef[]> {
+  const rows = await select('SELECT DISTINCT project_id, project_key FROM tw_artifact WHERE deleted = 0', []);
+  return rows.map((r) => ({ projectId: String(r.project_id), projectKey: r.project_key }));
+}
+
+export async function getProjectByKey(projectKey: string): Promise<ProjectRef | undefined> {
+  const rows = await select('SELECT project_id, project_key FROM tw_artifact WHERE project_key = ? LIMIT 1', [projectKey]);
+  return rows[0] ? { projectId: String(rows[0].project_id), projectKey: rows[0].project_key } : undefined;
+}
+
 // ---------- tw_link ----------
 
 const LINK_COLUMNS =
@@ -281,6 +302,25 @@ export async function upsertLink(l: LinkRecord): Promise<void> {
       dt(l.updatedAt),
     ],
   );
+}
+
+/** Links of a project plus links from other projects into its artifacts. */
+export async function listLinksTouchingProject(projectId: string): Promise<LinkRecord[]> {
+  const rows = await select(
+    `SELECT ${LINK_COLUMNS} FROM tw_link WHERE project_id = ? OR to_issue_id IN (SELECT issue_id FROM tw_artifact WHERE project_id = ?)`,
+    [projectId, projectId],
+  );
+  return rows.map(toLink);
+}
+
+/** Records the re-verification task made for a link and the change it answers. */
+export async function setLinkTask(linkId: string, taskIssueKey: string, changeId: string | null, at: string): Promise<void> {
+  await write('UPDATE tw_link SET task_issue_key = ?, task_for_change_id = ?, updated_at = ? WHERE link_id = ?', [
+    taskIssueKey,
+    changeId,
+    dt(at),
+    linkId,
+  ]);
 }
 
 /** Links whose ends no longer exist are removed by recompute (data model section 4). */
@@ -357,13 +397,28 @@ export async function listChangesByProject(projectId: string, limit = 50): Promi
   return rows.map(toChange);
 }
 
-export async function markChangeEscalated(changeId: string, by: string, reason: string, at: string): Promise<void> {
-  await write('UPDATE tw_change SET escalated_by = ?, escalation_reason = ?, escalated_at = ? WHERE change_id = ?', [
-    by,
-    reason,
-    dt(at),
-    changeId,
-  ]);
+/** Escalation turns the same row semantic with a raised to_revision (engine spec 5). */
+export async function markChangeEscalated(
+  changeId: string,
+  toRevision: number,
+  by: string,
+  reason: string,
+  at: string,
+): Promise<void> {
+  await write(
+    "UPDATE tw_change SET classification = 'semantic', to_revision = ?, escalated_by = ?, escalation_reason = ?, escalated_at = ? WHERE change_id = ?",
+    [toRevision, by, reason, dt(at), changeId],
+  );
+}
+
+/** Every change of these issues, oldest first (the engine reads revisions from them). */
+export async function listChangesForIssues(issueIds: string[]): Promise<ChangeRecord[]> {
+  if (issueIds.length === 0) return [];
+  const rows = await select(
+    `SELECT ${CHANGE_COLUMNS} FROM tw_change WHERE issue_id IN (${marks(issueIds.length)}) ORDER BY created_at, change_id`,
+    issueIds,
+  );
+  return rows.map(toChange);
 }
 
 // ---------- tw_evidence ----------
@@ -424,6 +479,13 @@ export async function insertEvidence(e: EvidenceRecord): Promise<boolean> {
 export async function getEvidence(evidenceId: string): Promise<EvidenceRecord | undefined> {
   const rows = await select(`SELECT ${EVIDENCE_COLUMNS} FROM tw_evidence WHERE evidence_id = ?`, [evidenceId]);
   return rows[0] ? toEvidence(rows[0]) : undefined;
+}
+
+export async function listEvidenceByIds(evidenceIds: string[]): Promise<EvidenceRecord[]> {
+  const unique = [...new Set(evidenceIds)];
+  if (unique.length === 0) return [];
+  const rows = await select(`SELECT ${EVIDENCE_COLUMNS} FROM tw_evidence WHERE evidence_id IN (${marks(unique.length)})`, unique);
+  return rows.map(toEvidence);
 }
 
 export async function findRunByExternalId(testIssueId: string, externalRunId: string): Promise<EvidenceRecord | undefined> {
@@ -531,6 +593,13 @@ export async function upsertImpact(i: ImpactRecord): Promise<void> {
 export async function getImpact(changeId: string): Promise<ImpactRecord | undefined> {
   const rows = await select(`SELECT ${IMPACT_COLUMNS} FROM tw_impact WHERE change_id = ?`, [changeId]);
   return rows[0] ? toImpact(rows[0]) : undefined;
+}
+
+export async function listImpacts(changeIds: string[]): Promise<ImpactRecord[]> {
+  const unique = [...new Set(changeIds)];
+  if (unique.length === 0) return [];
+  const rows = await select(`SELECT ${IMPACT_COLUMNS} FROM tw_impact WHERE change_id IN (${marks(unique.length)})`, unique);
+  return rows.map(toImpact);
 }
 
 export async function setImpactComment(changeId: string, commentId: string): Promise<void> {
