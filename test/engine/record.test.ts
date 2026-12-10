@@ -101,6 +101,11 @@ describe('renderImpactRecord (spec 11)', () => {
     expect(text).toContain('Impact score: 0.0');
     expect(text).toContain('Readiness: no trace data before, no trace data after');
     expect(text).toContain('Re-verification plan (0)\n- none');
+    const capped = renderImpactRecord({
+      change, reasons: [], artifacts: s.artifacts, readinessBefore: 95, readinessAfter: 95, plan: [], at: 't',
+      cone: { originId: s.id.R7, nodes: [{ id: s.id.H1, ring: 2, direction: 'up' }], edges: [], score: 6.3, truncated: true },
+    });
+    expect(capped).toContain('Items exposed (1)\n- VENT-1, ring 2, upstream\n- more items are exposed; the cone shows at most 300');
   });
 
   it('never claims compliance', () => {

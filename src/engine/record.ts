@@ -48,6 +48,7 @@ export function renderImpactRecord(input: ImpactRecordInput): string {
   const exposed = cone.nodes
     .filter((n) => n.ring >= 2)
     .map((n) => `- ${key(n.id)}, ring ${n.ring}, ${n.direction === 'up' ? 'upstream' : 'downstream'}`);
+  const exposedCount = exposed.length;
   if (cone.truncated) exposed.push(`- more items are exposed; the cone shows at most ${CONE_MAX_NODES}`);
   const plan = input.plan.map((p, i) => {
     const what =
@@ -73,7 +74,7 @@ export function renderImpactRecord(input: ImpactRecordInput): string {
     `Links now suspect (${suspect.length})`,
     ...list(suspect),
     '',
-    `Items exposed (${exposed.length})`,
+    `Items exposed (${exposedCount})`,
     ...list(exposed),
     '',
     `Impact score: ${cone.score.toFixed(1)}`,
