@@ -3,6 +3,7 @@
 import { useId, useState } from 'react';
 import { HelperMessage, Label } from '@atlaskit/form';
 import { Stack, Text } from '@atlaskit/primitives';
+import SectionMessage from '@atlaskit/section-message';
 import TextArea from '@atlaskit/textarea';
 import type { ChangeSummary } from '@shared/types';
 import { call } from '../api';
@@ -40,8 +41,13 @@ export function EscalateModal({
       }}
     >
       <Text as="p">
-        {`Tracewright will treat this change to ${change.issueKey} as semantic. Its revision goes up by one, and every link that touches it becomes suspect until new evidence proves it again. A semantic change cannot be turned back into an editorial one.`}
+        {`Tracewright will treat this change to ${change.issueKey} as semantic. Its revision goes up by one, and every link that touches it becomes suspect until new evidence proves it again.`}
       </Text>
+      <SectionMessage appearance="warning">
+        <Text as="p" weight="medium">
+          A semantic change cannot be turned back into an editorial one.
+        </Text>
+      </SectionMessage>
       <Stack space="space.050">
         <Label htmlFor={id}>Reason (required)</Label>
         <TextArea

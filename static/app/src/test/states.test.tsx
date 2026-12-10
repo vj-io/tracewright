@@ -55,7 +55,9 @@ describe('error envelopes', () => {
     mockUrl('issue=VENT-8&step=2&state=rate-limited');
     panel();
     await tick(300);
-    expect(screen.getByText('Jira is busy. Retrying in 10 s.')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Jira is busy' })).toBeTruthy();
+    expect(screen.getByText('Tracewright tries again in 10 s. Nothing is lost in the meantime.')).toBeTruthy();
+    expect(screen.queryByLabelText('Retrying')).toBeNull(); // no spinner inside the warning
     mockUrl('issue=VENT-8&step=2');
     await tick(9_000);
     expect(screen.queryByText('What this change reaches')).toBeNull();
@@ -66,7 +68,8 @@ describe('error envelopes', () => {
   it('not a trace item explains how to include the issue', async () => {
     mockUrl('state=not-trace');
     render(<IssuePanel issueKey="VENT-99" projectKey="VENT" />);
-    expect(await screen.findByText(/This issue is not part of the trace model/)).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'This issue is not part of the trace model' })).toBeTruthy();
+    for (const label of ['tw-requirement', 'tw-hazard', 'tw-control', 'tw-test']) expect(screen.getByText(label).tagName).toBe('CODE');
     expect(screen.queryByText(/Error code/)).toBeNull();
   });
 
@@ -87,7 +90,8 @@ describe('panel content', () => {
   it('no links: says so and names the coverage gap', async () => {
     mockUrl('state=no-links');
     render(<IssuePanel issueKey="VENT-14" projectKey="VENT" />);
-    expect(await screen.findByText('No trace links yet. Link this item to a test, a control or a hazard.')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'No trace links yet' })).toBeTruthy();
+    expect(screen.getByText('Link this item to a test, a control or a hazard with any Jira link type.')).toBeTruthy();
     expect(screen.getByText('No test verifies this requirement.')).toBeTruthy();
   });
 

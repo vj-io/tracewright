@@ -96,6 +96,31 @@ describe('setup page', () => {
 });
 
 describe('project tabs', () => {
+  it('changes: an empty project gets an empty state with a heading', async () => {
+    mockUrl('module=tw-release-page&state=empty&tab=changes');
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: 'No changes recorded yet' })).toBeTruthy();
+  });
+
+  it('changes: the cone in the modal says its link states are current', async () => {
+    mockUrl('module=tw-release-page&step=3&tab=changes');
+    render(<App />);
+    await userEvent.click(await screen.findByRole('button', { name: 'View impact' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText('Link states now, not at the time of the change.')).toBeTruthy();
+  });
+
+  it('escalate: the irreversible line stands out in a warning', async () => {
+    mockUrl('module=tw-release-page&step=2&tab=changes');
+    render(<App />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Escalate to semantic' }));
+    const dialog = await screen.findByRole('dialog');
+    const line = within(dialog).getByText('A semantic change cannot be turned back into an editorial one.');
+    const message = line.closest('section');
+    expect(message).not.toBe(dialog); // its own section message, not just the dialog
+    expect(dialog.contains(message)).toBe(true);
+  });
+
   it('changes: semantic row offers View impact, editorial row offers Escalate to semantic', async () => {
     mockUrl('module=tw-release-page&step=2&tab=changes');
     render(<App />);

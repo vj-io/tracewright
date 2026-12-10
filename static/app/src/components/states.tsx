@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import SectionMessage, { SectionMessageAction } from '@atlaskit/section-message';
 import Spinner from '@atlaskit/spinner';
-import { Inline, Text } from '@atlaskit/primitives';
+import { Text } from '@atlaskit/primitives';
 import type { ErrorCode } from '@shared/types';
 import type { ApiError } from '../api';
 import type { Loaded } from '../hooks';
@@ -59,11 +59,8 @@ export function SetupPending({ autoRetry, onRetry }: { autoRetry: boolean; onRet
 
 export function RateLimited() {
   return (
-    <SectionMessage appearance="warning">
-      <Inline space="space.100" alignBlock="center">
-        <Spinner size="small" label="Retrying" />
-        <Text>Jira is busy. Retrying in 10 s.</Text>
-      </Inline>
+    <SectionMessage appearance="warning" title="Jira is busy">
+      <Text as="p">Tracewright tries again in 10 s. Nothing is lost in the meantime.</Text>
     </SectionMessage>
   );
 }
