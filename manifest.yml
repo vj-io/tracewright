@@ -71,6 +71,8 @@ modules:
   webtrigger:                   # passes the CLI 16.1.0 schema offline
     - key: tw-bench-ingest
       function: benchIngest
+      response:
+        type: dynamic           # the function sets 200, 400 or 401 itself
 
   sql:
     - key: tw-db
