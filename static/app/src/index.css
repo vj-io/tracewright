@@ -59,6 +59,9 @@ code {
     overflow-wrap: normal;
     width: auto;
   }
+  .tw-table td.tw-nowrap > * {
+    flex-wrap: wrap;
+  }
   .tw-table .tw-action {
     width: 1%;
   }

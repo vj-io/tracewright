@@ -312,7 +312,7 @@ export function LinksTable({ links, onChanged }: { links: LinkView[]; onChanged:
             <Fragment key={l.linkId}>
               <tr className={refused === l.linkId ? 'tw-row-flagged' : undefined}>
                 <td className="tw-nowrap">
-                  <Inline space="space.050" alignBlock="center" shouldWrap>
+                  <Inline space="space.050" alignBlock="center">
                     <ItemRef item={l.from} />
                     <Text color="color.text.subtle">{l.type}</Text>
                     <ItemRef item={l.to} />
