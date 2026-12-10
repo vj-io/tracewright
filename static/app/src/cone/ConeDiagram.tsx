@@ -158,7 +158,7 @@ function StationNode({ s, onActive }: { s: Station; onActive: (id: number | null
         style={{
           fill: s.origin ? c.originFill : c.surface,
           stroke: hidden ? c.hidden : s.origin ? c.origin : exposed ? c.stationExposed : c.station,
-          strokeWidth: 2.5,
+          strokeWidth: exposed ? 1.75 : 2.5,
         }}
       />
       {s.origin ? null : (

@@ -221,6 +221,14 @@ describe('ConeView', () => {
     expect(document.querySelectorAll('g[data-dimmed]').length).toBe(0);
   });
 
+  it('explains the impact score and names both rings in the legend', () => {
+    render(<ConeView cone={coneAt('step=2')} />);
+    expect(screen.getByLabelText('Impact score 72.9. Weighted by hazard severity and reach; higher means more to re-verify.')).toBeTruthy();
+    expect(screen.getByText('Directly affected (ring 1)')).toBeTruthy();
+    expect(screen.getByText('Indirect, unchanged (ring 2)')).toBeTruthy();
+    expect(screen.getByText('9 items reached: 6 directly affected, 3 indirect.')).toBeTruthy();
+  });
+
   it('VENT-15 and VENT-16 read differently in the diagram', () => {
     render(<ConeView cone={coneAt('step=2')} />);
     const title = (k: string) => document.querySelector(`[data-key="${k}"] .tw-node-title`)?.textContent;

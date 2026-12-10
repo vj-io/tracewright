@@ -34,7 +34,8 @@ export const cone = {
   textSubtle: token('color.text.subtle'),
   textSubtlest: token('color.text.subtlest'),
   station: token('color.border.bold'),
-  stationExposed: token('color.border'),
+  // color.border measured 1.35:1 on the surface; the bold border keeps indirect rings at 3:1 or more.
+  stationExposed: token('color.border.bold'),
   origin: token('color.border.brand'),
   originFill: token('color.background.brand.bold'),
   hidden: token('color.border.disabled'),
