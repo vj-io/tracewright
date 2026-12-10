@@ -102,7 +102,8 @@
     "getTeamContext",
     "exportAudit",
     "listAudit",
-    "listVersions"
+    "listVersions",
+    "listProjects"
   ],
   "tables": [
     "tw_artifact",

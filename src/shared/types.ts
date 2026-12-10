@@ -51,6 +51,8 @@ export type LinkView = {
   };
   suspectSince?: { changeId: string; at: string };
   taskKey?: string;
+  /** Who should act on this link next (plan owner rules); shown in the Blockers table. */
+  owner?: { accountId: string; displayName: string };
 };
 
 export type RuleHit = { rule: string; before?: string; after?: string };
@@ -76,6 +78,7 @@ export type ConeEdge = {
   type: LinkType;
   state: LinkState;
 };
+/** nodes[0] is the origin (ring 0); edges index into nodes. */
 export type Cone = {
   changeId: string;
   origin: ArtifactRef;
@@ -83,6 +86,8 @@ export type Cone = {
   edges: ConeEdge[];
   score: number;
   truncated: boolean;
+  /** Node count before the 300-node cap; equals nodes.length when not truncated. */
+  totalNodes?: number;
   hiddenCount: number;
   computedAt: string;
 };
@@ -194,5 +199,7 @@ export type ResolverMap = {
   listAudit: [{ projectKey: string; action?: string; limit?: number }, AuditEntry[]];
   // Added for the project page header and version picker. Registered in names.json.
   listVersions: [{ projectKey: string }, { id: string; name: string }[]];
+  // Added for the Setup page project pickers. Registered in names.json.
+  listProjects: [Record<string, never>, { id: string; key: string; name: string }[]];
 };
 export type ResolverName = keyof ResolverMap;
