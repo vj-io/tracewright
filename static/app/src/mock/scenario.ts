@@ -424,6 +424,8 @@ export function plan(q: Query, st: MockState): PlanItem[] {
   );
 }
 
+const linkText = (l: Link) => `${KEYS[l.from]} ${l.type} ${KEYS[l.to]}`;
+
 export function audit(q: Query, st: MockState): AuditEntry[] {
   if (q.flags.has('empty')) return [];
   const rows: AuditEntry[] = [];
@@ -432,11 +434,11 @@ export function audit(q: Query, st: MockState): AuditEntry[] {
     rows.push({ auditId: `aud-${String(++n).padStart(4, '0')}`, at: when, actor, action, targetType, targetId, detail });
   add(SEED_AT, PEOPLE.marco.displayName, 'SEED_LOADED', 'project', PROJECT, { issues: 23, links: 23, runs: 9 });
   ARTS.forEach((a) => add(SEED_AT, undefined, 'ARTIFACT_REGISTERED', 'issue', a.key, { kind: a.kind, revision: 1 }));
-  LINKS.forEach((l) => add(SEED_AT, undefined, 'LINK_ADDED', 'link', l.id, { link: `${KEYS[l.from]} ${l.type} ${KEYS[l.to]}` }));
+  LINKS.forEach((l) => add(SEED_AT, undefined, 'LINK_ADDED', 'link', l.id, { link: linkText(l) }));
   fixture.evidence.forEach((e) => add(e.runAt, undefined, 'EVIDENCE_RECORDED', 'issue', KEYS[e.test], { result: e.result, source: 'seed', run: e.externalRunId }));
   if (q.step >= 1) add(at(q, 1), PEOPLE.marco.displayName, 'CHANGE_EDITORIAL', 'issue', KEYS.R6, { rule: 'SPELLING', before: 'adjustible', after: 'adjustable' });
   const stateRow = (step: number, l: Link, from: LinkState, to: LinkState) =>
-    add(at(q, step), undefined, 'LINK_STATE_CHANGED', 'link', l.id, { link: `${KEYS[l.from]} ${l.type} ${KEYS[l.to]}`, from, to });
+    add(at(q, step), undefined, 'LINK_STATE_CHANGED', 'link', l.id, { link: linkText(l), from, to });
   const r1Links = LINKS.filter((l) => l.from === 'R1' || l.to === 'R1');
   if (q.step >= 2) {
     add(at(q, 2), PEOPLE.marco.displayName, 'CHANGE_SEMANTIC', 'issue', KEYS.R1, { rule: 'NUMBER', before: '20', after: '30', revision: 2 });
@@ -458,11 +460,11 @@ export function audit(q: Query, st: MockState): AuditEntry[] {
     r1Links
       .filter((l) => l.type !== 'verifies')
       .forEach((l) => {
-        add(at(q, 5), PEOPLE.priya.displayName, 'LINK_ATTESTED', 'link', l.id, { note: 'Link still holds after the alarm delay change.' });
+        add(at(q, 5), PEOPLE.priya.displayName, 'LINK_ATTESTED', 'link', l.id, { link: linkText(l), note: 'Link still holds after the alarm delay change.' });
         stateRow(5, l, 'suspect', 'proven');
       });
   }
-  for (const [id, a] of st.attested) add(a.at, a.by, 'LINK_ATTESTED', 'link', id, { note: a.note });
+  for (const [id, a] of st.attested) add(a.at, a.by, 'LINK_ATTESTED', 'link', id, { link: linkText(linkById(id)!), note: a.note });
   for (const r of st.runs) add(r.at, CURRENT_USER.displayName, 'EVIDENCE_RECORDED', 'issue', KEYS[r.test], { result: r.result, source: 'simulated' });
   if (st.escalation) add(st.escalation.at, st.escalation.by, 'CHANGE_ESCALATED', 'issue', KEYS.R6, { reason: st.escalation.reason });
   return rows.sort((a, b) => b.at.localeCompare(a.at) || b.auditId.localeCompare(a.auditId));

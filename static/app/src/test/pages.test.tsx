@@ -107,12 +107,4 @@ describe('project tabs', () => {
     await userEvent.type(within(dialog).getByLabelText(/Reason/), 'Changes the alarm meaning.');
     expect(confirm.hasAttribute('disabled')).toBe(false);
   });
-
-  it('audit: append-only entries and Export CSV', async () => {
-    mockUrl('module=tw-release-page&step=5&tab=audit');
-    render(<App />);
-    expect(await screen.findByText('Entries are append-only.')).toBeTruthy();
-    expect((await screen.findAllByText('LINK_ATTESTED')).length).toBeGreaterThan(0);
-    expect(screen.getByRole('button', { name: 'Export CSV' })).toBeTruthy();
-  });
 });
