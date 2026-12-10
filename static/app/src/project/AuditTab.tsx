@@ -79,8 +79,10 @@ export const AUDIT_EVENTS: Record<string, { label: string; sentence: (c: Ctx) =>
   TASKS_CREATED: {
     label: 'Tasks created',
     sentence: ({ who, d }) => {
-      const n = num(d.created) ?? num(d.count);
-      return { parts: [`${who} created ${n === undefined ? 'tasks' : plural(n, 'task')} from the plan`] };
+      const keys = Array.isArray(d.created) ? d.created.map(String) : [];
+      const n = num(d.created) ?? num(d.count) ?? (keys.length || undefined);
+      const list = keys.length ? `: ${keys.join(', ')}` : '';
+      return { parts: [`${who} created ${n === undefined ? 'tasks' : plural(n, 'task')} from the plan${list}`] };
     },
   },
   IMPACT_RECORD_POSTED: {

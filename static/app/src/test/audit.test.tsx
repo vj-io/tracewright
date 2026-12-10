@@ -54,6 +54,13 @@ describe('audit sentences', () => {
     }
   });
 
+  it('TASKS_CREATED lists the created keys the backend stores as an array', () => {
+    const detail = { created: ['VENT-24', 'VENT-25'], count: 2 };
+    expect(sentenceText(auditSentence(entry('TASKS_CREATED', { targetType: 'issue', targetId: 'VENT-8', detail })))).toContain(
+      'created 2 tasks from the plan: VENT-24, VENT-25',
+    );
+  });
+
   it('an unknown action still reads as a sentence, without crashing', () => {
     expect(sentenceText(auditSentence(entry('SOMETHING_NEW')))).toBe('Priya Shah: something new');
   });

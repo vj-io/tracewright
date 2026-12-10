@@ -461,7 +461,7 @@ async function postImpactRecord(issueId: string, settings: Settings) {
     at,
     displayName: (id) => names.get(id),
   });
-  const comment = await consumerJira.addComment(issueId, textToAdf(text));
+  const comment = await consumerJira.addComment(issueId, textToAdf(text, { firstLineHeading: true }));
   await sql.setImpactComment(change.changeId, comment.id);
   await audit(impact.projectId, 'app', 'IMPACT_RECORD_POSTED', graph.byId.get(issueId)?.issueKey ?? issueId, {
     changeId: change.changeId,

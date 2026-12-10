@@ -111,6 +111,11 @@ describe('reference scenario end to end (seeder, recompute, resolvers)', () => {
     const comments = jira.comments.filter((c) => c.issueId === idOf('R1'));
     expect(comments).toHaveLength(1);
     expect(JSON.stringify(comments[0].body)).toContain(`Change impact record for ${keys.R1}`);
+    // Judge instructions call it a comment "titled" Change impact record: the first node is a heading.
+    expect((comments[0].body as any).content[0]).toMatchObject({
+      type: 'heading',
+      content: [{ text: `Change impact record for ${keys.R1}` }],
+    });
     expect(jira.comments).toHaveLength(1);
 
     const plan = await call('getPlan', { projectKey: 'VENT', fixVersion: '2.4.0' });

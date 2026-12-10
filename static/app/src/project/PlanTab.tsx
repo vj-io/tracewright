@@ -1,6 +1,6 @@
 // Status: run locally
 // S2 Plan tab: who should re-verify what, with the Teamwork Graph status said out loud.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Button from '@atlaskit/button/new';
 import DynamicTable from '@atlaskit/dynamic-table';
 import { Inline, Stack, Text } from '@atlaskit/primitives';
@@ -37,6 +37,13 @@ const SOURCE: Record<NonNullable<PlanItem['suggestedOwner']>['source'], string> 
 export function PlanTab({ projectKey, fixVersion }: { projectKey: string; fixVersion?: string }) {
   const team = useResolver('getTeamContext', { projectKey });
   const plan = useResolver('getPlan', { projectKey, fixVersion });
+  // getPlan reads only the cached team context; once getTeamContext has filled the cache,
+  // refresh the plan so suggested owners come from the team on the first view too.
+  const teamSettled = team.state.status !== 'loading';
+  const refreshPlan = plan.refresh;
+  useEffect(() => {
+    if (teamSettled) refreshPlan();
+  }, [teamSettled, refreshPlan]);
   const [confirming, setConfirming] = useState(false);
   const [result, setResult] = useState<{ created: number; skipped: number } | null>(null);
   const banner = team.state.status === 'ok' ? teamBannerText(team.state.data) : null;

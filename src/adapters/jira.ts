@@ -198,14 +198,18 @@ export function jiraClient(caller: Caller, options: ClientOptions = {}) {
 export type JiraClient = ReturnType<typeof jiraClient>;
 
 /** One paragraph per non-empty line of the plain-text record. */
-export function textToAdf(text: string) {
+export function textToAdf(text: string, opts: { firstLineHeading?: boolean } = {}) {
   return {
     type: 'doc',
     version: 1,
     content: text
       .split('\n')
       .filter((line) => line.trim() !== '')
-      .map((line) => ({ type: 'paragraph', content: [{ type: 'text', text: line }] })),
+      .map((line, i) =>
+        i === 0 && opts.firstLineHeading
+          ? { type: 'heading', attrs: { level: 3 }, content: [{ type: 'text', text: line }] }
+          : { type: 'paragraph', content: [{ type: 'text', text: line }] },
+      ),
   };
 }
 
