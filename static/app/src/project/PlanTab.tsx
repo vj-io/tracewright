@@ -104,7 +104,7 @@ export function PlanTab({ projectKey, fixVersion }: { projectKey: string; fixVer
                   }}
                 >
                   <Text as="p">
-                    {`Create ${plural(toCreate, 'Jira task')} in ${projectKey}, assigned as shown? Items that already have a task are skipped.`}
+                    {`Create ${plural(toCreate, 'Jira task')} in ${projectKey}? Each names its suggested owner in the description. Items that already have a task are skipped.`}
                   </Text>
                   <Text as="p" size="small" color="color.text.subtle">
                     Each task is labelled tracewright-reverify. Tracewright creates at most 25 tasks per click.
