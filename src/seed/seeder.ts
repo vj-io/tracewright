@@ -196,16 +196,17 @@ async function linked(fromId: string, toId: string): Promise<boolean> {
 }
 
 /**
- * Creates dependent → depended-on. The first link created also checks how this site reports link
- * ends; when they read the other way round, it is re-created and later links are swapped too, so
- * `derives` keeps its direction (docs/spikes.md).
+ * Creates dependent → depended-on with the dependent as the Jira source: POST /issueLink makes the
+ * request's inwardIssue the source ("inward blocks outward"). The first link created also checks how
+ * this site stores the ends; when they come back the other way round, it is re-created and later
+ * links are swapped too, so `derives` keeps its direction (docs/spikes.md).
  */
 async function createLink(status: SeedStatus, typeName: string, link: SeedLink) {
   const idMap = status.idMap!;
   const dependent = status.keyMap[link.dependent];
   const dependedOn = status.keyMap[link.dependedOn];
   const create = (swap: boolean) =>
-    swap ? consumerJira.createIssueLink(typeName, dependent, dependedOn) : consumerJira.createIssueLink(typeName, dependedOn, dependent);
+    swap ? consumerJira.createIssueLink(typeName, dependedOn, dependent) : consumerJira.createIssueLink(typeName, dependent, dependedOn);
   await create(status.linkSwap === true);
   if (status.linkSwap !== undefined) return;
 
@@ -215,6 +216,7 @@ async function createLink(status: SeedStatus, typeName: string, link: SeedLink) 
     : undefined;
   status.linkSwap = !!found && found.sourceIssueId !== idMap[link.dependent];
   if (status.linkSwap && found) {
+    console.warn('This site stored the first seed link with its ends the other way round; the seeder swaps them from here on.');
     await consumerJira.deleteIssueLink(found.id);
     await create(true);
   }

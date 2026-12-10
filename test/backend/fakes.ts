@@ -194,7 +194,8 @@ export class FakeQueue {
 
 // ---------- Jira ----------
 
-type FakeLink = { id: string; type: { id: string; name: string; inward: string; outward: string }; inwardId: string; outwardId: string };
+/** sourceId is the issue the link type's outward phrase belongs to ("source blocks destination"). */
+type FakeLink = { id: string; type: { id: string; name: string; inward: string; outward: string }; sourceId: string; destinationId: string };
 type FakeIssue = {
   id: string;
   key: string;
@@ -227,7 +228,7 @@ export const jira = {
   /** accountId → permissions held (EDIT_ISSUES, CREATE_ISSUES, ADMINISTER). */
   permissions: new Map<string, Set<string>>(),
   linkTypes: [] as FakeLink['type'][],
-  /** Render links the other way round in issue JSON, to test the seeder's direction check. */
+  /** A site that stores POST /issueLink ends the other way round, to test the seeder's direction check. */
   reverseLinks: false,
   failWith: undefined as Error | undefined,
   nextIssueId: 10001,
@@ -243,13 +244,13 @@ function issueJson(issue: FakeIssue): JiraIssue {
   const project = [...jira.projects.values()].find((p) => p.id === issue.projectId)!;
   const ref = (id: string) => ({ id, key: jira.issues.get(id)!.key });
   const issuelinks = [...jira.links.values()]
-    .filter((l) => l.inwardId === issue.id || l.outwardId === issue.id)
-    .map((l) => {
-      // The convention the app reads: on the outward (source) issue the other end shows as inwardIssue.
-      const outward = jira.reverseLinks ? l.inwardId : l.outwardId;
-      const inward = jira.reverseLinks ? l.outwardId : l.inwardId;
-      return issue.id === outward ? { id: l.id, type: l.type, inwardIssue: ref(inward) } : { id: l.id, type: l.type, outwardIssue: ref(outward) };
-    });
+    .filter((l) => l.sourceId === issue.id || l.destinationId === issue.id)
+    // Jira's issue JSON: the source issue lists the destination as outwardIssue, the destination lists the source as inwardIssue.
+    .map((l) =>
+      issue.id === l.sourceId
+        ? { id: l.id, type: l.type, outwardIssue: ref(l.destinationId) }
+        : { id: l.id, type: l.type, inwardIssue: ref(l.sourceId) },
+    );
   return {
     id: issue.id,
     key: issue.key,
@@ -337,7 +338,9 @@ function fakeClient(caller: 'app' | 'user') {
       const type = jira.linkTypes.find((t) => t.name === typeName);
       if (!type) throw new actualJira.JiraError(404, 'link type not found');
       const id = String(jira.nextLinkId++);
-      jira.links.set(id, { id, type, inwardId: issueBy(inwardKey)!.id, outwardId: issueBy(outwardKey)!.id });
+      // Jira makes the request's inwardIssue the source ("inward blocks outward").
+      const [source, destination] = jira.reverseLinks ? [outwardKey, inwardKey] : [inwardKey, outwardKey];
+      jira.links.set(id, { id, type, sourceId: issueBy(source)!.id, destinationId: issueBy(destination)!.id });
       for (const k of [inwardKey, outwardKey]) issueBy(k)!.updated = nowIso();
     },
     deleteIssueLink: async (linkId: string) => {

@@ -13,7 +13,7 @@ vi.mock('@forge/events', async (importOriginal) => ({
 
 import { addProject, db, editDescription, jira, kv, queued, resetFakes } from './fakes';
 import { appJira, JiraRateLimitError } from '../../src/adapters/jira';
-import { recompute } from '../../src/consumers/recompute';
+import { jiraLinksOf, recompute } from '../../src/consumers/recompute';
 import { recordRuns } from '../../src/webtrigger/benchIngest';
 
 const adf = (text: string) => ({ type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] });
@@ -32,7 +32,8 @@ async function issue(summary: string, description: string, labels: string[], fix
 }
 
 /** dependent → depended-on, written the way the seeder writes it. */
-const link = (dependent: string, dependedOn: string) => appJira.createIssueLink('Relates', dependedOn, dependent);
+// POST /issueLink makes inwardIssue the source, so the dependent goes first.
+const link = (dependent: string, dependedOn: string) => appJira.createIssueLink('Relates', dependent, dependedOn);
 
 const issueEvent = (issueId: string, actorAccountId?: string) => ({
   body: { type: 'issue', issueId, eventType: 'avi:jira:updated:issue', ...(actorAccountId ? { actorAccountId } : {}) },
@@ -242,5 +243,19 @@ describe('recompute: resync', () => {
     await recompute({ body: queued.shift()!.body });
     expect(db.artifacts.size).toBe(101);
     expect(queued).toHaveLength(0);
+  });
+});
+
+describe('Jira link ends', () => {
+  it('reads the source from Jira issue JSON: the source lists the other end as outwardIssue', () => {
+    const issue = {
+      id: '1',
+      key: 'A-1',
+      fields: { issuelinks: [{ id: '7', outwardIssue: { id: '2' } }, { id: '8', inwardIssue: { id: '3' } }, { id: '9' }] },
+    };
+    expect(jiraLinksOf(issue)).toEqual([
+      { id: '7', sourceIssueId: '1', destinationIssueId: '2' },
+      { id: '8', sourceIssueId: '3', destinationIssueId: '1' },
+    ]);
   });
 });

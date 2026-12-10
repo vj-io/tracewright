@@ -70,12 +70,22 @@ describe('seeder', () => {
     expect(issueByKey('VENT-8')!.issuetype.name).toBe('Task');
   });
 
-  it('stores R2 derives R1 from R2 to R1 even when Jira reports link ends the other way round', async () => {
+  it('makes each dependent the Jira source of its link, so R2 derives R1 reads from R2 to R1', async () => {
+    await seedNew();
+    const r2r1 = [...jira.links.values()].find((l) => [l.sourceId, l.destinationId].sort().join() === [issueByKey('VENT-9')!.id, issueByKey('VENT-8')!.id].sort().join())!;
+    expect([r2r1.sourceId, r2r1.destinationId]).toEqual([issueByKey('VENT-9')!.id, issueByKey('VENT-8')!.id]);
+    expect(linkOf('VENT-9', 'VENT-8')?.linkType).toBe('derives');
+    expect(status().linkSwap).toBe(false);
+  });
+
+  it('stores R2 derives R1 from R2 to R1 even when the site stores link ends the other way round', async () => {
     jira.reverseLinks = true;
     await seedNew();
+    expect(status().linkSwap).toBe(true);
     expect(linkOf('VENT-9', 'VENT-8')?.linkType).toBe('derives');
     expect(linkOf('VENT-10', 'VENT-8')?.linkType).toBe('derives');
     expect(jira.links.size).toBe(23);
+    expect([...jira.links.values()].every((l) => db.links.get(l.id)?.fromIssueId === l.sourceId || db.links.get(l.id)?.linkType !== 'derives')).toBe(true);
   });
 
   it('returns the running job to a second request and refuses a new VENT once one exists', async () => {

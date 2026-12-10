@@ -191,14 +191,15 @@ async function retire(artifact: ArtifactRecord) {
 type JiraLinkEnds = { id: string; sourceIssueId: string; destinationIssueId: string };
 
 /**
- * Jira lists every link of an issue with the other end under `inwardIssue` or `outwardIssue`.
- * The issue that shows the other end as `inwardIssue` is the link's outward (source) issue.
- * The seeder checks this reading on the first link it creates (docs/spikes.md).
+ * Jira lists every link of an issue with the other end under `outwardIssue` or `inwardIssue`. The
+ * source issue (the one the type's outward phrase belongs to, "source blocks destination") lists the
+ * destination as `outwardIssue`; the destination lists the source as `inwardIssue`. The seeder checks
+ * this reading on the first link it creates and logs a warning when the site disagrees (docs/spikes.md).
  */
 export function jiraLinksOf(issue: JiraIssue): JiraLinkEnds[] {
   return (issue.fields.issuelinks ?? []).flatMap((l: { id: string; inwardIssue?: { id: string }; outwardIssue?: { id: string } }) => {
-    if (l.inwardIssue) return [{ id: String(l.id), sourceIssueId: String(issue.id), destinationIssueId: String(l.inwardIssue.id) }];
-    if (l.outwardIssue) return [{ id: String(l.id), sourceIssueId: String(l.outwardIssue.id), destinationIssueId: String(issue.id) }];
+    if (l.outwardIssue) return [{ id: String(l.id), sourceIssueId: String(issue.id), destinationIssueId: String(l.outwardIssue.id) }];
+    if (l.inwardIssue) return [{ id: String(l.id), sourceIssueId: String(l.inwardIssue.id), destinationIssueId: String(issue.id) }];
     return [];
   });
 }
