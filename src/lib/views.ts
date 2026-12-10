@@ -168,7 +168,8 @@ export function coneView(impact: ImpactRecord, viewer: Viewer, currentStates: Ma
     edges,
     score: stored.score,
     truncated: stored.truncated,
-    totalNodes: stored.totalNodes ?? stored.nodes.length,
+    // The UI reads totalNodes with the origin counted, like nodes.
+    totalNodes: (stored.totalNodes ?? stored.nodes.length) + 1,
     hiddenCount: nodes.filter((n) => n.ref.redacted).length,
     computedAt: impact.createdAt,
   };
@@ -180,5 +181,7 @@ export function targetTypeOf(action: string): string {
   if (action.startsWith('CHANGE_')) return 'change';
   if (action.startsWith('EVIDENCE_') || action.startsWith('GRAPH_')) return 'evidence';
   if (/^(TASKS|ARTIFACT|IMPACT)_/.test(action)) return 'issue';
+  // Their target is a project key, which the Audit tab shows as is.
+  if (action === 'SEED_LOADED' || action === 'REINDEXED') return 'project';
   return 'app';
 }

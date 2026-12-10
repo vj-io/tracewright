@@ -174,6 +174,7 @@ describe('bench ingest: recording', () => {
       graphStatus: 'skipped',
     });
     expect(m.audits.map((a) => a.action)).toEqual(['EVIDENCE_RECORDED']);
+    expect(m.audits[0].detail).toMatchObject({ testKey: 'VENT-15', result: 'pass', source: 'bench' });
     expect(m.pushes).toEqual([[{ type: 'evidence', evidenceId: m.stored[0].evidenceId, testIssueId: '10015' }]]);
   });
 

@@ -14,6 +14,7 @@ vi.mock('@forge/events', async (importOriginal) => ({
 import { addProject, db, editDescription, jira, kv, queued, resetFakes } from './fakes';
 import { appJira, JiraRateLimitError } from '../../src/adapters/jira';
 import { jiraLinksOf, recompute } from '../../src/consumers/recompute';
+import { coneView, viewerFor } from '../../src/lib/views';
 import { recordRuns } from '../../src/webtrigger/benchIngest';
 
 const adf = (text: string) => ({ type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] });
@@ -208,7 +209,7 @@ describe('recompute: evidence events', () => {
     editDescription('VENT-3', 'within 20 s', 'within 30 s', 'marco');
     await recompute(issueEvent(ids.R1, 'marco'));
     at('2026-12-19T06:15:00Z');
-    const base = { projectId: '10000', testIssueId: ids.T1, source: 'bench' as const, reportUrl: null, summary: 'ok', actorAccountId: null };
+    const base = { projectId: '10000', testIssueId: ids.T1, testKey: 'VENT-4', source: 'bench' as const, reportUrl: null, summary: 'ok', actorAccountId: null };
     const [early, late] = await recordRuns([
       { ...base, result: 'pass', externalRunId: 'early', runAt: '2026-12-19T06:00:00Z' },
       { ...base, result: 'pass', externalRunId: 'late', runAt: '2026-12-19T06:12:00Z' },
@@ -225,7 +226,7 @@ describe('recompute: evidence events', () => {
     kv.set('graph:connection', { connectionId: 'c', connectedAt: '2026-12-19T05:00:00Z' });
     kv.set('settings', { graphPublishProjects: ['10000'] });
     await recordRuns([
-      { projectId: '10000', testIssueId: ids.T1, result: 'pass', source: 'bench', externalRunId: 'r', reportUrl: null, summary: '', runAt: '2026-12-19T05:00:00Z', actorAccountId: null },
+      { projectId: '10000', testIssueId: ids.T1, testKey: 'VENT-4', result: 'pass', source: 'bench', externalRunId: 'r', reportUrl: null, summary: '', runAt: '2026-12-19T05:00:00Z', actorAccountId: null },
     ]);
     const event = queued.splice(0).find((q) => q.queue === 'tw-recompute')!;
     await recompute({ body: event.body });
@@ -257,5 +258,24 @@ describe('Jira link ends', () => {
       { id: '7', sourceIssueId: '1', destinationIssueId: '2' },
       { id: '8', sourceIssueId: '3', destinationIssueId: '1' },
     ]);
+  });
+});
+
+describe('cone size', () => {
+  it('stores how many items the walks reached when the cone is cut at 300, and the view counts the origin', async () => {
+    await smallGraph();
+    for (let i = 0; i < 301; i++) {
+      const t = await issue(`TEST: case ${i}`, 'Measure.', ['tw-test']);
+      await link(t.key, 'VENT-3');
+    }
+    await recompute({ body: { type: 'resync', projectId: '10000' } });
+    while (queued.length) await recompute({ body: queued.shift()!.body });
+    at('2026-12-19T06:02:11Z');
+    await recompute(issueEvent(editDescription('VENT-3', 'within 20 s', 'within 30 s', 'marco'), 'marco'));
+    const impact = [...db.impacts.values()][0];
+    // Up: C1, H1. Down: T1 and the 301 new tests. 304 reached, 300 kept.
+    expect([impact.truncated, impact.coneNodes, (impact.cone as any).totalNodes, (impact.cone as any).nodes.length]).toEqual([true, 304, 304, 300]);
+    const view = coneView(impact, await viewerFor([...db.artifacts.values()], 'https://example.atlassian.net'), new Map());
+    expect([view.nodes.length, view.totalNodes]).toEqual([301, 305]);
   });
 });

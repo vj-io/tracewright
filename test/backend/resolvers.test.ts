@@ -255,6 +255,50 @@ describe('setup resolvers', () => {
 });
 
 describe('audit resolvers', () => {
+  it('names issues by key in every entry the Audit tab renders (link text, test key, created tasks)', async () => {
+    await seedVx200();
+    await changeR1();
+    await call('createTasks', { projectKey: 'VENT', fixVersion: '2.4.0' });
+    vi.setSystemTime(new Date('2026-12-19T06:12:00Z'));
+    await call('simulateBenchRun', { testKey: 'VENT-15', result: 'pass', summary: 'Alarm at 29 s' });
+    await drain({ recompute });
+    const r1c1 = [...db.links.values()].find((l) => l.fromIssueId === issueByKey('VENT-8')!.id && l.linkType === 'implements')!;
+    await call('attestLink', { linkId: r1c1.linkId, note: 'Checked' });
+    // VENT-23 (T9) loses its kind label: its link is removed.
+    issueByKey('VENT-23')!.labels = [];
+    queued.push({ queue: 'tw-recompute', body: { type: 'issue', issueId: issueByKey('VENT-23')!.id, eventType: 'avi:jira:updated:issue' } });
+    await drain({ recompute });
+
+    const entries: any[] = (await call('listAudit', { projectKey: 'VENT', limit: 500 })).data;
+    const key = /^[A-Z][A-Z0-9]*-\d+$/;
+    const linkText = /^[A-Z][A-Z0-9]*-\d+ (verifies|implements|mitigates|derives) [A-Z][A-Z0-9]*-\d+$/;
+    const actions = new Set(entries.map((e) => e.action));
+    for (const a of ['ARTIFACT_REGISTERED', 'LINK_ADDED', 'LINK_REMOVED', 'LINK_STATE_CHANGED', 'LINK_ATTESTED', 'EVIDENCE_RECORDED',
+      'CHANGE_SEMANTIC', 'IMPACT_RECORD_POSTED', 'TASKS_CREATED', 'SEED_LOADED']) {
+      expect(actions, a).toContain(a);
+    }
+    for (const e of entries) {
+      const where = `${e.action} ${JSON.stringify(e.detail)}`;
+      if (e.targetType === 'link') expect(e.detail.link, where).toMatch(linkText);
+      if (e.targetType === 'evidence') expect(e.detail.testKey, where).toMatch(key);
+      if (e.targetType === 'change') expect(e.detail.issueKey, where).toMatch(key);
+      if (e.targetType === 'issue' && e.action !== 'TASKS_CREATED') expect(e.targetId, where).toMatch(key);
+      if (e.targetType === 'project') expect(e.targetId, where).toBe('VENT');
+    }
+    const states = entries.filter((e) => e.action === 'LINK_STATE_CHANGED');
+    expect(states.every((e) => ['proven', 'suspect', 'failed', 'unproven'].includes(e.detail.from) && e.detail.to)).toBe(true);
+    expect(entries.find((e) => e.action === 'LINK_ADDED' && e.detail.link === 'VENT-9 derives VENT-8')).toBeDefined();
+    expect(entries.find((e) => e.action === 'LINK_ATTESTED').detail).toMatchObject({ link: 'VENT-8 implements VENT-4', note: 'Checked' });
+    expect(entries.find((e) => e.action === 'LINK_REMOVED').detail.link).toMatch(/^VENT-23 verifies VENT-\d+$/);
+    const run = entries.find((e) => e.action === 'EVIDENCE_RECORDED' && e.detail.source === 'simulated');
+    expect(run.detail).toMatchObject({ testKey: 'VENT-15', result: 'pass', summary: 'Alarm at 29 s' });
+    const tasks = entries.filter((e) => e.action === 'TASKS_CREATED');
+    expect(tasks).toHaveLength(1);
+    expect(tasks[0].detail).toMatchObject({ created: ['VENT-24', 'VENT-25', 'VENT-26', 'VENT-27', 'VENT-28', 'VENT-29'], count: 6 });
+    expect(entries.find((e) => e.action === 'IMPACT_RECORD_POSTED').detail.suspectLinks).toBe(6);
+    expect(entries.find((e) => e.action === 'SEED_LOADED')).toMatchObject({ targetType: 'project', targetId: 'VENT', detail: { issues: 23 } });
+  });
+
   it('lists entries with a target type and exports CSV', async () => {
     await seedVx200();
     const list = await call('listAudit', { projectKey: 'VENT', action: 'LINK_ADDED', limit: 5 });

@@ -23,6 +23,8 @@ const defaultDeps: Deps = { now: () => new Date(), ids: newId };
 export type RunInput = {
   projectId: string;
   testIssueId: string;
+  /** For the audit entry, which names issues by key. */
+  testKey: string;
   result: EvidenceResult;
   source: EvidenceSource;
   externalRunId: string | null;
@@ -83,7 +85,14 @@ export async function recordRuns(runs: RunInput[], deps: Deps = defaultDeps): Pr
       actor: run.actorAccountId ?? (run.source === 'bench' ? 'bench' : 'app'),
       action: 'EVIDENCE_RECORDED',
       target: evidenceId,
-      detail: { testIssueId: run.testIssueId, result: run.result, source: run.source, externalRunId: run.externalRunId },
+      detail: {
+        testKey: run.testKey,
+        testIssueId: run.testIssueId,
+        result: run.result,
+        source: run.source,
+        externalRunId: run.externalRunId,
+        summary: run.summary,
+      },
     });
     results.push({ evidenceId, duplicate: false });
     events.push({ type: 'evidence', evidenceId, testIssueId: run.testIssueId });
@@ -140,6 +149,7 @@ export async function handleBenchIngest(request: WebTriggerRequest, deps: Deps):
       valid.push({
         projectId: test.projectId,
         testIssueId: test.issueId,
+        testKey: test.issueKey,
         result: checked.result,
         source: 'bench',
         externalRunId: checked.externalRunId,

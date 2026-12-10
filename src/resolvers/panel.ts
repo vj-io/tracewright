@@ -9,7 +9,7 @@ import type { EvidenceRecord, LinkRecord } from '../adapters/sql';
 import { checkIndependence, escalate, kindOf, latestSemanticChange, linkState, ownSeverity, stampLink } from '../engine';
 import { AppError } from '../lib/envelope';
 import { newId } from '../lib/ids';
-import { engineChange, engineEvidence, engineLink } from '../lib/ledger';
+import { engineChange, engineEvidence, engineLink, linkText } from '../lib/ledger';
 import { toIso } from '../lib/time';
 import { changeSummary, coneIds, coneView, displayNames, linkContext, linkView, siteUrl, viewerFor } from '../lib/views';
 import type { PanelView } from '../shared/types';
@@ -209,6 +209,7 @@ export const panelResolvers: Pick<Handlers, 'getPanel' | 'getCone' | 'listChange
     };
     await sql.insertEvidence(evidence);
     await audit(from.projectId, ctx.accountId, 'LINK_ATTESTED', linkId, {
+      link: linkText(from.issueKey, link.linkType, to.issueKey),
       evidenceId: evidence.evidenceId,
       note,
       covers: evidence.covers,

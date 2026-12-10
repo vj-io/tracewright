@@ -46,15 +46,15 @@ export async function graphSync(event: Pick<AsyncEvent, 'body'>) {
 
   const result = await publishDocuments(docs, connection.connectionId);
   const byId = new Map(ready.map((r) => [r.evidenceId, r]));
-  for (const id of result.accepted) await record(byId.get(id), 'accepted');
-  for (const { evidenceId, reason } of result.rejected) await record(byId.get(evidenceId), 'rejected', reason);
+  for (const id of result.accepted) await record(byId.get(id), keyOf, 'accepted');
+  for (const { evidenceId, reason } of result.rejected) await record(byId.get(evidenceId), keyOf, 'rejected', reason);
   if (result.failed.length > 0) {
     console.warn('Teamwork Graph publish failed; retrying later', result.error);
     return retryLater(60);
   }
 }
 
-async function record(row: EvidenceRecord | undefined, status: 'accepted' | 'rejected', reason?: string) {
+async function record(row: EvidenceRecord | undefined, keyOf: Map<string, string>, status: 'accepted' | 'rejected', reason?: string) {
   if (!row) return;
   const externalId = evidenceDocId(row.evidenceId);
   await setEvidenceGraphStatus(row.evidenceId, status, externalId);
@@ -65,7 +65,7 @@ async function record(row: EvidenceRecord | undefined, status: 'accepted' | 'rej
     actor: 'app',
     action: 'GRAPH_PUBLISHED',
     target: row.evidenceId,
-    detail: { status, externalId, ...(reason ? { reason } : {}) },
+    detail: { testKey: keyOf.get(row.testIssueId ?? '') ?? null, status, externalId, ...(reason ? { reason } : {}) },
   });
 }
 

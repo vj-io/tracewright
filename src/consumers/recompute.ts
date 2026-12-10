@@ -10,6 +10,7 @@ import { pushGraphSync, pushRecompute, retryLater, type RecomputeEvent } from '.
 import {
   buildCone,
   buildContent,
+  CONE_MAX_DEPTH,
   buildPlan,
   classify,
   computeReadiness,
@@ -26,7 +27,7 @@ import {
 } from '../engine';
 import { newId } from '../lib/ids';
 import { toIso } from '../lib/time';
-import { engineArtifact, engineChange, engineEvidence, engineLink, loadProjectGraph, type StoredCone } from '../lib/ledger';
+import { engineArtifact, engineChange, engineEvidence, engineLink, linkText, loadProjectGraph, type StoredCone } from '../lib/ledger';
 import type { Settings } from '../shared/types';
 import { runSeed } from '../seed/seeder';
 
@@ -177,6 +178,7 @@ async function recordChange(existing: ArtifactRecord, next: ArtifactRecord, late
     fromRevision: change.fromRevision,
     toRevision: change.toRevision,
     reasons,
+    ...reasons[0], // rule, before, after of the first hit, for the Audit tab's sentence
   });
 }
 
@@ -240,10 +242,10 @@ async function reconcileLinks(self: ArtifactRecord, issue: JiraIssue): Promise<b
     changed = true;
     if (old) continue;
     const ends = { from: dependent.issueKey, to: byId.get(link.to)!.issueKey };
-    await audit(dependent.projectId, 'app', 'LINK_ADDED', link.id, { type: link.type, ...ends });
     // A design link is proven from the moment it is first seen (engine spec 6).
+    let baselineEvidenceId: string | undefined;
     if (link.type !== 'verifies') {
-      const evidenceId = newId();
+      const evidenceId = (baselineEvidenceId = newId());
       const covers = stampLink(link, (id) => byId.get(id)!.revision);
       await sql.insertEvidence({
         evidenceId,
@@ -263,8 +265,13 @@ async function reconcileLinks(self: ArtifactRecord, issue: JiraIssue): Promise<b
         graphStatus: 'skipped',
         graphExternalId: null,
       });
-      await audit(dependent.projectId, 'app', 'EVIDENCE_RECORDED', evidenceId, { kind: 'baseline', linkId: link.id, covers });
     }
+    await audit(dependent.projectId, 'app', 'LINK_ADDED', link.id, {
+      link: linkText(ends.from, link.type, ends.to),
+      type: link.type,
+      ...ends,
+      ...(baselineEvidenceId ? { baselineEvidenceId } : {}),
+    });
   }
   for (const old of stored.values()) {
     if (seen.has(old.linkId)) continue;
@@ -276,7 +283,11 @@ async function reconcileLinks(self: ArtifactRecord, issue: JiraIssue): Promise<b
 
 async function removeLink(link: LinkRecord) {
   await sql.deleteLink(link.linkId);
-  await audit(link.projectId, 'app', 'LINK_REMOVED', link.linkId, { type: link.linkType, from: link.fromIssueId, to: link.toIssueId });
+  // Deleted rows keep their keys, so a removed link still reads in keys.
+  const keys = new Map((await sql.getArtifacts([link.fromIssueId, link.toIssueId])).map((a) => [a.issueId, a.issueKey]));
+  const from = keys.get(link.fromIssueId) ?? link.fromIssueId;
+  const to = keys.get(link.toIssueId) ?? link.toIssueId;
+  await audit(link.projectId, 'app', 'LINK_REMOVED', link.linkId, { link: linkText(from, link.linkType, to), type: link.linkType, from, to });
 }
 
 async function syncLink(body: Extract<RecomputeEvent, { type: 'link' }>) {
@@ -300,6 +311,7 @@ export async function evaluateLinks(links: LinkRecord[]): Promise<void> {
     sql.listEvidenceForLinks(links.map((l) => l.linkId)),
   ]);
   const revision = new Map(artifacts.map((a) => [a.issueId, a.revision]));
+  const keyOf = new Map(artifacts.map((a) => [a.issueId, a.issueKey]));
   const ctx = {
     revisionOf: (id: string) => revision.get(id) ?? 1,
     evidence: [...new Map([...runs, ...linkEvidence].map((e) => [e.evidenceId, engineEvidence(e)])).values()],
@@ -322,6 +334,7 @@ export async function evaluateLinks(links: LinkRecord[]): Promise<void> {
     await sql.setLinkState(link.linkId, next, nowIso());
     if (link.state !== next.state) {
       await audit(link.projectId, 'app', 'LINK_STATE_CHANGED', link.linkId, {
+        link: linkText(keyOf.get(link.fromIssueId) ?? link.fromIssueId, link.linkType, keyOf.get(link.toIssueId) ?? link.toIssueId),
         from: link.state,
         to: next.state,
         ...(next.provenByEvidenceId ? { evidenceId: next.provenByEvidenceId } : {}),
@@ -388,14 +401,16 @@ async function storeImpact(change: ChangeRecord, readinessBefore: number | null)
   const artifact = (await sql.getArtifact(change.issueId))!;
   const graph = await loadProjectGraph(artifact.projectId);
   const cone = buildCone(artifact.issueId, graph.artifacts.map(engineArtifact), graph.links.map(engineLink), graph.states, graph.effSev);
-  const stored: StoredCone = cone.truncated ? cone : { ...cone, totalNodes: cone.nodes.length };
+  // totalNodes: items reached before the 300-node cap, origin not counted.
+  const totalNodes = cone.truncated ? reachedCount(cone.originId, graph.links.map(engineLink)) : cone.nodes.length;
+  const stored: StoredCone = { ...cone, totalNodes };
   const touchesOrigin = (e: { from: string; to: string }) => e.from === cone.originId || e.to === cone.originId;
   await sql.upsertImpact({
     changeId: change.changeId,
     issueId: change.issueId,
     projectId: artifact.projectId,
     cone: stored,
-    coneNodes: cone.nodes.length,
+    coneNodes: totalNodes,
     suspectLinks: cone.edges.filter((e) => e.state === 'suspect' && touchesOrigin(e)).length,
     score: cone.score,
     truncated: cone.truncated,
@@ -451,7 +466,26 @@ async function postImpactRecord(issueId: string, settings: Settings) {
   await audit(impact.projectId, 'app', 'IMPACT_RECORD_POSTED', graph.byId.get(issueId)?.issueKey ?? issueId, {
     changeId: change.changeId,
     commentId: comment.id,
+    suspectLinks: impact.suspectLinks,
   });
+}
+
+/** Items the cone's two walks reach (engine spec 8: up and down apart, depth 4), before the display cap. */
+function reachedCount(originId: string, links: { from: string; to: string }[]): number {
+  const reached = new Set<string>();
+  for (const [here, there] of [['from', 'to'], ['to', 'from']] as const) {
+    const next = new Map<string, string[]>();
+    for (const l of links) next.set(l[here], [...(next.get(l[here]) ?? []), l[there]]);
+    const seen = new Set([originId]);
+    let frontier = [originId];
+    for (let depth = 1; depth <= CONE_MAX_DEPTH && frontier.length > 0; depth++) {
+      const step: string[] = [];
+      for (const id of frontier) for (const n of next.get(id) ?? []) if (!seen.has(n)) (seen.add(n), step.push(n));
+      frontier = step;
+    }
+    for (const id of seen) if (id !== originId) reached.add(id);
+  }
+  return reached.size;
 }
 
 // ---------- resync ----------

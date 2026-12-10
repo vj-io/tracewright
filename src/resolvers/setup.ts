@@ -147,6 +147,7 @@ export const setupResolvers: Pick<
       {
         projectId: test.projectId,
         testIssueId: test.issueId,
+        testKey: test.issueKey,
         result: payload.result,
         source: 'simulated',
         externalRunId: null,

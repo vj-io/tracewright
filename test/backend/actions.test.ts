@@ -132,6 +132,6 @@ describe('summaries', () => {
     expect(first.summary).toMatch(/^Created 6 re-verification tasks in VENT: VENT-24, VENT-25, VENT-26, VENT-27, VENT-28, VENT-29\.$/);
     const again = await actions.actCreateReverifyTasks({ projectKey: 'VENT', fixVersion: '2.4.0' }, asUser('priya'));
     expect(again).toMatchObject({ created: [], skipped: 6, summary: 'Created no new tasks in VENT. 6 plan items already had a task.' });
-    expect(db.audit.filter((a) => a.action === 'TASKS_CREATED').map((a) => a.actor)).toEqual(Array(6).fill('priya'));
+    expect(db.audit.filter((a) => a.action === 'TASKS_CREATED').map((a) => [a.actor, a.detail.count])).toEqual([['priya', 6]]);
   });
 });

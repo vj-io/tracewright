@@ -50,6 +50,9 @@ export function engineEvidence(e: EvidenceRecord): Evidence {
   };
 }
 
+/** A link in words for the audit log, with issue keys: "VENT-10 derives VENT-8". */
+export const linkText = (fromKey: string, type: string, toKey: string) => `${fromKey} ${type} ${toKey}`;
+
 /**
  * The cone as stored in tw_impact.cone: the engine's result, by issue id. Views turn it into the
  * API type Cone at read time, with current titles, revisions and link states and the origin first.

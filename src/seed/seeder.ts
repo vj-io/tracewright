@@ -146,6 +146,7 @@ async function seed(status: SeedStatus): Promise<void> {
     VX200.evidence.map((r) => ({
       projectId: status.projectId,
       testIssueId: idMap[r.test],
+      testKey: keyMap[r.test],
       result: r.result,
       source: 'seed' as const,
       externalRunId: r.externalRunId,
@@ -168,7 +169,7 @@ async function seed(status: SeedStatus): Promise<void> {
     actor: status.leadAccountId ?? 'app',
     action: 'SEED_LOADED',
     target: status.projectKey,
-    detail: { mode: status.mode, keyMap },
+    detail: { mode: status.mode, issues: VX200.artifacts.length, keyMap },
   });
   await pushRecompute([{ type: 'resync', projectId: status.projectId }]);
 }

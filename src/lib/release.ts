@@ -187,18 +187,18 @@ export async function createReverificationTasks(
         ].join('\n'),
       ),
     });
-    const at = toIso(new Date());
-    await sql.setLinkTask(p.link.id, task.key, p.changeId ?? null, at);
-    await sql.appendAudit({
-      auditId: newId(),
-      projectId: rel.projectId,
-      at,
-      actor: accountId,
-      action: 'TASKS_CREATED',
-      target: task.key,
-      detail: { planKey: p.key, linkId: p.link.id, changeId: p.changeId ?? null, type: p.type },
-    });
+    await sql.setLinkTask(p.link.id, task.key, p.changeId ?? null, toIso(new Date()));
     created.push({ key: p.key, taskKey: task.key });
   }
+  // One entry per call, naming the created issues by key (the Audit tab renders it as one sentence).
+  await sql.appendAudit({
+    auditId: newId(),
+    projectId: rel.projectId,
+    at: toIso(new Date()),
+    actor: accountId,
+    action: 'TASKS_CREATED',
+    target: rel.projectKey,
+    detail: { created: created.map((c) => c.taskKey), count: created.length, planKeys: created.map((c) => c.key), skipped, deferred },
+  });
   return { created, skipped, deferred };
 }
