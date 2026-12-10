@@ -1,6 +1,6 @@
 // Status: run locally
 // Impact cone: layout geometry, redaction, truncation, list view and navigation.
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { Cone } from '@shared/types';
@@ -218,6 +218,12 @@ describe('ConeView', () => {
     await userEvent.hover(screen.getByRole('link', { name: /^VENT-15, Test/ }));
     expect(document.querySelectorAll('g[data-dimmed]').length).toBe(cone.edges.length - 1); // T1 verifies R1 only
     await userEvent.unhover(screen.getByRole('link', { name: /^VENT-15, Test/ }));
+    expect(document.querySelectorAll('g[data-dimmed]').length).toBe(0);
+    // Keyboard focus does the same: VENT-8 touches 6 of the 11 connectors; the other five are
+    // VENT-4 to VENT-1, VENT-9 to VENT-4, VENT-17 to VENT-9, VENT-18 to VENT-10, VENT-22 to VENT-10.
+    act(() => screen.getByRole('link', { name: /^VENT-8, Requirement/ }).focus());
+    expect(document.querySelectorAll('g[data-dimmed]').length).toBe(5);
+    act(() => screen.getByRole('link', { name: /^VENT-8, Requirement/ }).blur());
     expect(document.querySelectorAll('g[data-dimmed]').length).toBe(0);
   });
 
