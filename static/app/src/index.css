@@ -119,6 +119,21 @@ code {
 .tw-bar-seg {
   min-width: 6px;
 }
+.tw-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.tw-info {
+  display: inline-flex;
+  border-radius: 50%;
+  cursor: help;
+}
+.tw-info:focus-visible {
+  outline: 2px solid var(--ds-border-focused, #388bff);
+  outline-offset: 1px;
+}
 .tw-bar-suspect {
   background-image: repeating-linear-gradient(135deg, transparent 0 4px, rgba(255, 255, 255, 0.35) 4px 7px);
 }
