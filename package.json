@@ -9,12 +9,17 @@
     "test": "vitest run",
     "test:engine": "vitest run test/engine",
     "build:ui": "npm --prefix static/app run build",
-    "check": "npm run typecheck && npm test && npm run build:ui"
+    "check": "npm run typecheck && npm test && if [ -d static/app ]; then npm run build:ui; else echo \"build:ui skipped: static/app does not exist yet\"; fi && npm run lint:forge",
+    "lint:forge": "node scripts/lint-forge.mjs",
+    "audit:append-only": "node scripts/audit-append-only.mjs",
+    "audit:names": "node scripts/audit-names.mjs",
+    "audit:claims": "node scripts/audit-claims.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
   },
   "dependencies": {
     "@forge/api": "^8.6.0",

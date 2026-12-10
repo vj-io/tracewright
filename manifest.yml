@@ -1,5 +1,6 @@
 # Tracewright manifest
-# Status: generated, not run. Built from 04-platform/manifest.draft.yml; checked with `forge lint` offline only.
+# Status: generated, not run. Built from 04-platform/manifest.draft.yml. Checked only by the CLI's offline
+# schema and client-side linters (npm run lint:forge); the server-side lint needs a login and a registered app id.
 # app.id is a placeholder until `forge register` is run by the orchestrator.
 app:
   id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
@@ -27,7 +28,7 @@ modules:
         function: resolver
       title: Tracewright
 
-  jira:adminPage:               # CONFIRM properties with forge lint
+  jira:adminPage:               # passes the CLI 16.1.0 schema offline
     - key: tw-setup-page
       resource: tw-ui
       resolver:
@@ -67,7 +68,7 @@ modules:
       function: hourly
       interval: hour
 
-  webtrigger:                   # CONFIRM properties with forge lint
+  webtrigger:                   # passes the CLI 16.1.0 schema offline
     - key: tw-bench-ingest
       function: benchIngest
 
@@ -267,8 +268,8 @@ permissions:
     - read:jira-work
     - write:jira-work
     - read:jira-user
-    - manage:jira-project         # CONFIRM with forge lint: seeder creates a version
-    - manage:jira-configuration   # CONFIRM with forge lint: seeder creates a project
+    - manage:jira-project         # CONFIRM with a logged-in forge lint: seeder creates a version
+    - manage:jira-configuration   # CONFIRM with a logged-in forge lint: seeder creates a project
     - storage:app
     - read:graph:user:atlassian
     - read:graph:team:atlassian
@@ -278,6 +279,6 @@ permissions:
     - delete:object:jira
   content:
     styles:
-      - unsafe-inline             # CONFIRM: commonly needed by Atlaskit styles in Custom UI
+      - unsafe-inline             # CONFIRM in T01: commonly needed by Atlaskit styles in Custom UI
 # No `permissions.external` section: the app makes no outbound calls.
 # No `licensing` section: licensed apps cannot be shared by installation link.
