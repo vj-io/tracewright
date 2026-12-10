@@ -6,12 +6,11 @@ import DynamicTable from '@atlaskit/dynamic-table';
 import { Box, Inline, Stack, Text } from '@atlaskit/primitives';
 import ProgressBar from '@atlaskit/progress-bar';
 import SectionMessage, { SectionMessageAction } from '@atlaskit/section-message';
-import Textfield from '@atlaskit/textfield';
 import type { SetupView } from '@shared/types';
 import { call, openReleasePage } from '../api';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { Card, IssueKey, RelTime } from '../components/ui';
-import { keyFieldStyle } from './parts';
+import { ProjectPicker } from './parts';
 
 const DEMO_KEY = 'VENT';
 const GROUPS: { letter: string; title: string }[] = [
@@ -20,19 +19,17 @@ const GROUPS: { letter: string; title: string }[] = [
   { letter: 'R', title: 'Requirements' },
   { letter: 'T', title: 'Tests' },
 ];
-const KEY_PATTERN = /^[A-Z][A-Z0-9_]{1,9}$/;
 
 export function DemoCard({ setup, onChanged }: { setup: SetupView; onChanged: () => void }) {
   const [choosing, setChoosing] = useState(false);
   const [mode, setMode] = useState<'new' | 'existing' | null>(null);
-  const [existing, setExisting] = useState('');
+  const [key, setKey] = useState('');
   const job = setup.seedJob;
   const seed = setup.seed;
   const running = job?.state === 'running';
-  const key = existing.trim().toUpperCase();
 
   return (
-    <Card title="Demo data" step={1}>
+    <Card title="Demo data" need="required">
       <Text as="p">
         The VX-200 demo is a small, fictional ventilator software project: 3 hazards, 4 risk controls, 7 requirements and 9
         tests, linked to each other, with a passing bench run on every test.
@@ -73,45 +70,49 @@ export function DemoCard({ setup, onChanged }: { setup: SetupView; onChanged: ()
               <RelTime iso={seed.createdAt} />.
             </Text>
           </SectionMessage>
-          <KeyMap keyMap={seed.keyMap} />
           <Box>
             <Button appearance="primary" onClick={() => openReleasePage(seed.projectKey)}>
               {`Open ${seed.projectKey}`}
             </Button>
           </Box>
+          <details className="tw-details">
+            <summary>
+              <Text weight="medium">{`Demo references (${Object.keys(seed.keyMap).length} issues)`}</Text>
+            </summary>
+            <KeyMap keyMap={seed.keyMap} />
+          </details>
         </Stack>
       ) : null}
 
       {!seed && !running ? (
         <Stack space="space.150">
-          <Inline space="space.100" shouldWrap>
-            <Button appearance="primary" onClick={() => setChoosing(true)} isSelected={choosing}>
+          <Inline space="space.100" alignBlock="center" shouldWrap>
+            <Button appearance="primary" onClick={() => setMode('new')}>
               Load VX-200 demo
             </Button>
+            {choosing ? null : (
+              <Button appearance="subtle" onClick={() => setChoosing(true)}>
+                Use an existing project instead
+              </Button>
+            )}
           </Inline>
           {choosing ? (
-            <Stack space="space.150">
+            <Stack space="space.100">
               <Inline space="space.100" alignBlock="center" shouldWrap>
-                <Button onClick={() => setMode('new')}>{`Create project ${DEMO_KEY}`}</Button>
-                <Text color="color.text.subtle">or</Text>
-                <Box xcss={keyFieldStyle}>
-                  <Textfield
-                    aria-label="Existing project key"
-                    placeholder="Project key"
-                    value={existing}
-                    onChange={(e) => setExisting(e.currentTarget.value)}
-                  />
-                </Box>
-                <Button onClick={() => setMode('existing')} isDisabled={!KEY_PATTERN.test(key)}>
+                <ProjectPicker label="Existing project" value={key} onChange={setKey} />
+                <Button onClick={() => setMode('existing')} isDisabled={!key}>
                   Use an existing project
                 </Button>
               </Inline>
               <Text size="small" color="color.text.subtle">
-                Creating a project needs permission to create projects on this site. Any software project works as an
-                existing project; the card then shows which issue keys stand for R1, T1 and so on.
+                Any software project works. The card then shows which issue keys stand for R1, T1 and so on.
               </Text>
             </Stack>
-          ) : null}
+          ) : (
+            <Text size="small" color="color.text.subtle">
+              {`Creates the project ${DEMO_KEY}; this needs permission to create projects on this site.`}
+            </Text>
+          )}
         </Stack>
       ) : null}
 

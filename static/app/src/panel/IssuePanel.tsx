@@ -186,28 +186,38 @@ function EditorialNotice({ change, onEscalated }: { change: ChangeSummary; onEsc
   );
 }
 
+const KIND_LABELS = ['tw-requirement', 'tw-hazard', 'tw-control', 'tw-test'];
+
 function NotTraceItem() {
   return (
-    <Stack space="space.100">
-      <Text as="p">
-        This issue is not part of the trace model. Add the label <code>tw-requirement</code>, <code>tw-hazard</code>,{' '}
-        <code>tw-control</code> or <code>tw-test</code> to include it.
-      </Text>
-    </Stack>
+    <SectionMessage appearance="information" title="This issue is not part of the trace model">
+      <Stack space="space.100">
+        <Text as="p">Add one of these labels to include it:</Text>
+        <Inline space="space.075" shouldWrap>
+          {KIND_LABELS.map((l) => (
+            <code key={l} className="tw-chip">
+              {l}
+            </code>
+          ))}
+        </Inline>
+      </Stack>
+    </SectionMessage>
   );
 }
 
 function NoLinks({ kind }: { kind: Kind | null }) {
   return (
-    <Stack space="space.100">
-      <Text as="p">No trace links yet. Link this item to a test, a control or a hazard.</Text>
-      {kind === 'requirement' ? (
-        <Inline space="space.100" alignBlock="center">
-          <Lozenge appearance="moved">Coverage gap</Lozenge>
-          <Text>No test verifies this requirement.</Text>
-        </Inline>
-      ) : null}
-    </Stack>
+    <SectionMessage appearance="information" title="No trace links yet">
+      <Stack space="space.100">
+        <Text as="p">Link this item to a test, a control or a hazard with any Jira link type.</Text>
+        {kind === 'requirement' ? (
+          <Inline space="space.100" alignBlock="center">
+            <Lozenge appearance="moved">Coverage gap</Lozenge>
+            <Text>No test verifies this requirement.</Text>
+          </Inline>
+        ) : null}
+      </Stack>
+    </SectionMessage>
   );
 }
 
@@ -294,7 +304,7 @@ export function LinksTable({ links, onChanged }: { links: LinkView[]; onChanged:
             <th>Link</th>
             <th>State</th>
             <th>Proven by</th>
-            <th>Action</th>
+            <th className="tw-action">Action</th>
           </tr>
         </thead>
         <tbody>
@@ -314,8 +324,8 @@ export function LinksTable({ links, onChanged }: { links: LinkView[]; onChanged:
                 <td>
                   <ProvenBy link={l} />
                 </td>
-                <td className="tw-nowrap">
-                  <Stack space="space.050">
+                <td className="tw-action">
+                  <Stack space="space.050" alignInline="start">
                     {l.state !== 'proven' ? (
                       <Button spacing="compact" onClick={() => setAttesting(l)}>
                         {ATTEST_LABEL(l)}

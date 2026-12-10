@@ -66,7 +66,7 @@ export function BenchCard({ setup }: { setup: SetupView }) {
   const curl = sampleCurl(setup.bench.url, tests[0]?.value ?? 'VENT-15', new Date().toISOString().replace(/\.\d+Z$/, 'Z'));
 
   return (
-    <Card title="Evidence bench" step={3}>
+    <Card title="Evidence bench" need="optional">
       <Text as="p">
         A test bench posts verification runs to this URL. Passing runs for the current revision prove links again
         without anyone clearing a flag.

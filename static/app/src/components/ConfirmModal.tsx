@@ -44,7 +44,7 @@ export function ConfirmModal({
     <ModalTransition>
       <Modal onClose={busy ? undefined : onClose} width={width}>
         <ModalHeader hasCloseButton>
-          <ModalTitle>{title}</ModalTitle>
+          <ModalTitle appearance={appearance === 'primary' ? undefined : appearance}>{title}</ModalTitle>
         </ModalHeader>
         <ModalBody>
           <Stack space="space.200">

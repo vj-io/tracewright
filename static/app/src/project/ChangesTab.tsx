@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Button from '@atlaskit/button/new';
 import DynamicTable from '@atlaskit/dynamic-table';
+import EmptyState from '@atlaskit/empty-state';
 import Modal, { ModalBody, ModalFooter, ModalHeader, ModalTitle, ModalTransition } from '@atlaskit/modal-dialog';
 import { Inline, Stack, Text } from '@atlaskit/primitives';
 import type { ChangeSummary } from '@shared/types';
@@ -21,7 +22,11 @@ export function ChangesTab({ projectKey, fixVersion }: { projectKey: string; fix
     <ResolverView state={r.state} onRetry={r.reload}>
       {(list) =>
         list.length === 0 ? (
-          <Text as="p">No changes recorded yet. Edit a requirement to see Tracewright work.</Text>
+          <EmptyState
+            header="No changes recorded yet"
+            headingLevel={2}
+            description="Edit a requirement, hazard, control or test. Each change appears here with its classification and what it reaches."
+          />
         ) : (
           <>
             <DynamicTable
@@ -118,7 +123,9 @@ function ConeModal({ change, onClose }: { change: ChangeSummary; onClose: () => 
               </Text>
             </Inline>
             <ResolverView state={r.state} onRetry={r.reload}>
-              {(cone) => <ConeView cone={cone} heading="What this change reaches" />}
+              {(cone) => (
+                <ConeView cone={cone} heading="What this change reaches" caption="Link states now, not at the time of the change." />
+              )}
             </ResolverView>
           </Stack>
         </ModalBody>

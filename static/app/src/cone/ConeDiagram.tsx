@@ -1,94 +1,104 @@
 // Status: run locally
 // The signature visual: the impact cone drawn as a line diagram from the pure layout.
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { Inline, Text } from '@atlaskit/primitives';
+import { useState, type KeyboardEvent } from 'react';
+import { Inline, Stack, Text } from '@atlaskit/primitives';
 import type { Cone, LinkState } from '@shared/types';
 import { openIssue } from '../api';
-import { KIND_LABEL, STATE_LABEL, truncate } from '../format';
+import { KIND_LABEL, STATE_LABEL, wrapTitle } from '../format';
 import { cone as c, stateDash, stateStroke } from '../theme';
 import { COLUMNS, GEOMETRY, layoutCone, type Route, type Station } from './layout';
 
 const DRAW_ORDER: Record<LinkState, number> = { proven: 0, unproven: 1, suspect: 2, failed: 3 };
+const STROKE = 2.25;
+const STROKE_EXPOSED = 1.5;
+const HALO = 5.5;
+const DIMMED = 0.15;
 
 /** "REQ: Apnoea alarm delay" -> "Apnoea alarm delay"; the column already names the kind. */
 export function shortTitle(title: string): string {
   return title.replace(/^[A-Z]{2,6}:\s*/, '');
 }
 
-function useWidth() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  return { ref, width };
-}
-
-export function ConeDiagram({ cone }: { cone: Cone }) {
-  const { ref, width } = useWidth();
+/** Draws at the width it is given; the SVG scales down rather than scrolling sideways. */
+export function ConeDiagram({ cone, width }: { cone: Cone; width: number }) {
   const L = layoutCone(cone, width);
-  const routes = [...L.routes].sort(
-    (a, b) => Number(b.exposed) - Number(a.exposed) || DRAW_ORDER[a.edge.state] - DRAW_ORDER[b.edge.state],
-  );
-  const inset = 12;
+  const [active, setActive] = useState<number | null>(null);
+  const incident = (rt: Route) => active !== null && (rt.a.id === active || rt.b.id === active);
+
+  // Groups draw in state order (exposed lines underneath). Inside a group every halo goes down
+  // before any stroke, so branches leave a trunk cleanly while crossings read as bridges.
+  // While a station is hovered or focused its own lines draw last, on top of the dimmed rest.
+  const groups = new Map<string, Route[]>();
+  for (const rt of L.routes) groups.set(rt.group, [...(groups.get(rt.group) ?? []), rt]);
+  const rank = (rts: Route[]) =>
+    (rts.some(incident) ? 100 : 0) + (rts.every((r) => r.exposed) ? 0 : 10) + DRAW_ORDER[rts[0].edge.state];
+  const ordered = [...groups.values()].sort((p, q) => rank(p) - rank(q));
+
   return (
-    <div ref={ref} className="tw-cone-scroll">
-      <svg
-        width={L.width}
-        height={L.height}
-        viewBox={`0 0 ${L.width} ${L.height}`}
-        role="group"
-        aria-label={`Impact cone diagram with ${L.stations.length} items. Show as list gives the same content as a table.`}
-        className="tw-cone"
-      >
-        {COLUMNS.map((col, i) => {
-          const x0 = GEOMETRY.pad + L.colWidth * i;
-          return (
-            <g key={col.kind}>
-              <rect x={x0 + inset} y={0} width={L.colWidth - 2 * inset} height={L.height} rx={8} style={{ fill: c.bandAlt }} />
-              <text x={x0 + L.colWidth / 2} y={20} textAnchor="middle" className="tw-col-title" style={{ fill: c.textSubtle }}>
-                {col.title}
-              </text>
-            </g>
-          );
-        })}
-        {routes.map((rt) => (
-          <Connector key={rt.edge.linkId} route={rt} />
-        ))}
-        {L.stations.map((s) => (
-          <StationNode key={s.id} s={s} labelWidth={L.colWidth - 2 * inset - 4} />
-        ))}
-        {L.overflow.map((o) => (
-          <g key={o.col} transform={`translate(${o.x},${o.y})`} aria-hidden>
-            <circle r={GEOMETRY.r} strokeDasharray="2 3" style={{ fill: c.surface, stroke: c.stationExposed, strokeWidth: 2 }} />
-            <text y={24} textAnchor="middle" className="tw-node-key" style={{ fill: c.textSubtle }}>
-              {`+${o.count} more`}
-            </text>
-            <text y={38} textAnchor="middle" className="tw-node-title" style={{ fill: c.textSubtlest }}>
-              in the list view
+    <svg
+      width="100%"
+      viewBox={`0 0 ${L.width} ${L.height}`}
+      role="group"
+      aria-label={`Impact cone diagram with ${L.stations.length} items. Show as list gives the same content as a table.`}
+      className="tw-cone"
+    >
+      {COLUMNS.map((col, i) => {
+        const k = L.cols[i];
+        return (
+          <g key={col.kind}>
+            <rect
+              x={k.left + GEOMETRY.inset}
+              y={0}
+              width={k.width - 2 * GEOMETRY.inset}
+              height={L.height}
+              rx={8}
+              style={{ fill: c.bandAlt }}
+            />
+            <text x={k.stationX - GEOMETRY.r} y={24} className="tw-col-title" style={{ fill: c.textSubtle }}>
+              {col.title}
             </text>
           </g>
-        ))}
-      </svg>
-    </div>
+        );
+      })}
+      {ordered.map((rts) => (
+        <g key={rts[0].group} data-group={rts[0].group}>
+          {rts.map((rt) => (
+            <path key={`h${rt.edge.linkId}`} d={rt.d} fill="none" strokeLinejoin="round" style={{ stroke: c.surface, strokeWidth: HALO }} />
+          ))}
+          {rts.map((rt) => (
+            <Connector key={rt.edge.linkId} route={rt} dimmed={active !== null && !incident(rt)} />
+          ))}
+        </g>
+      ))}
+      {L.stations.map((s) => (
+        <StationNode key={s.id} s={s} onActive={setActive} />
+      ))}
+      {L.overflow.map((o) => (
+        <g key={o.col} transform={`translate(${o.x},${o.y})`} aria-hidden>
+          <circle r={GEOMETRY.r} strokeDasharray="2 3" style={{ fill: c.surface, stroke: c.stationExposed, strokeWidth: 2 }} />
+          <text x={-GEOMETRY.r} y={26} className="tw-node-key" style={{ fill: c.textSubtle }}>
+            {`+${o.count} more`}
+          </text>
+          <text x={-GEOMETRY.r} y={40} className="tw-node-title" style={{ fill: c.textSubtle }}>
+            in the list view
+          </text>
+        </g>
+      ))}
+    </svg>
   );
 }
 
-function Connector({ route }: { route: Route }) {
+function Connector({ route, dimmed }: { route: Route; dimmed: boolean }) {
   const { edge, d, mid, exposed } = route;
   return (
-    <g opacity={exposed ? 0.55 : 1} data-state={edge.state}>
+    <g opacity={dimmed ? DIMMED : 1} data-state={edge.state} data-dimmed={dimmed || undefined}>
       <path
         d={d}
         fill="none"
         strokeLinecap="round"
         strokeLinejoin="round"
         strokeDasharray={stateDash[edge.state]}
-        style={{ stroke: stateStroke[edge.state], strokeWidth: 2.25 }}
+        style={{ stroke: stateStroke[edge.state], strokeWidth: exposed ? STROKE_EXPOSED : STROKE }}
       >
         <title>{`${edge.type}: ${STATE_LABEL[edge.state]}`}</title>
       </path>
@@ -102,12 +112,12 @@ function Connector({ route }: { route: Route }) {
   );
 }
 
-function StationNode({ s, labelWidth }: { s: Station; labelWidth: number }) {
+function StationNode({ s, onActive }: { s: Station; onActive: (id: number | null) => void }) {
   const exposed = s.ring >= 2;
   const hidden = s.ref.redacted;
   const key = s.ref.redacted ? 'Hidden item' : s.ref.issueKey;
-  const title = s.ref.redacted ? '' : shortTitle(s.ref.title);
-  const where = s.origin ? 'changed item' : exposed ? `ring ${s.ring}, exposed` : 'ring 1, directly affected';
+  const lines = s.ref.redacted ? [] : wrapTitle(shortTitle(s.ref.title), s.labelWidth);
+  const where = s.origin ? 'changed item' : exposed ? `ring ${s.ring}, indirect` : 'ring 1, directly affected';
   const open = () => {
     if (!s.ref.redacted) openIssue(s.ref.issueKey);
   };
@@ -118,12 +128,17 @@ function StationNode({ s, labelWidth }: { s: Station; labelWidth: number }) {
     }
   };
   const ref = s.ref;
+  const lx = -GEOMETRY.r;
   return (
     <g
       transform={`translate(${s.x},${s.y})`}
       className={ref.redacted ? 'tw-node' : 'tw-node tw-node-link'}
       data-key={key}
       data-ring={s.ring}
+      onMouseEnter={() => onActive(s.id)}
+      onMouseLeave={() => onActive(null)}
+      onFocus={() => onActive(s.id)}
+      onBlur={() => onActive(null)}
       {...(ref.redacted
         ? { 'aria-label': `Hidden item; ${where}` }
         : {
@@ -143,7 +158,7 @@ function StationNode({ s, labelWidth }: { s: Station; labelWidth: number }) {
         style={{
           fill: s.origin ? c.originFill : c.surface,
           stroke: hidden ? c.hidden : s.origin ? c.origin : exposed ? c.stationExposed : c.station,
-          strokeWidth: 2.5,
+          strokeWidth: exposed ? 1.75 : 2.5,
         }}
       />
       {s.origin ? null : (
@@ -154,48 +169,56 @@ function StationNode({ s, labelWidth }: { s: Station; labelWidth: number }) {
           </text>
         </g>
       )}
-      <text y={25} textAnchor="middle" className="tw-node-key" style={{ fill: hidden || exposed ? c.textSubtle : c.text }}>
+      <text x={lx} y={26} className="tw-node-key" style={{ fill: hidden ? c.textSubtle : c.text }}>
         {key}
       </text>
-      {title ? (
-        <text y={39} textAnchor="middle" className="tw-node-title" style={{ fill: exposed ? c.textSubtlest : c.textSubtle }}>
-          {truncate(title, labelWidth)}
+      {lines.length ? (
+        <text x={lx} y={40} className="tw-node-title" style={{ fill: c.textSubtle }}>
+          {lines.map((line, i) => (
+            <tspan key={i} x={lx} dy={i === 0 ? 0 : 13}>
+              {line}
+            </tspan>
+          ))}
         </text>
       ) : null}
     </g>
   );
 }
 
-/** What the line styles and badges mean, in words. */
+/** What the line styles and markers mean, in words: line states on one row, markers on the next. */
 export function ConeLegend() {
   const items: LinkState[] = ['proven', 'suspect', 'failed', 'unproven'];
   return (
-    <Inline space="space.200" rowSpace="space.050" shouldWrap alignBlock="center">
-      {items.map((st) => (
-        <Inline key={st} space="space.075" alignBlock="center">
-          <svg width={30} height={12} aria-hidden>
-            <path d="M2,6 H28" strokeDasharray={stateDash[st]} strokeLinecap="round" style={{ stroke: stateStroke[st], strokeWidth: 2.25 }} />
-            {st === 'failed' ? <path d="M12,3 L18,9 M18,3 L12,9" style={{ stroke: c.cross, strokeWidth: 1.5 }} /> : null}
+    <Stack space="space.075">
+      <Inline space="space.200" rowSpace="space.050" shouldWrap alignBlock="center">
+        {items.map((st) => (
+          <Inline key={st} space="space.075" alignBlock="center">
+            <svg width={30} height={12} aria-hidden>
+              <path d="M2,6 H28" strokeDasharray={stateDash[st]} strokeLinecap="round" style={{ stroke: stateStroke[st], strokeWidth: STROKE }} />
+              {st === 'failed' ? <path d="M12,3 L18,9 M18,3 L12,9" style={{ stroke: c.cross, strokeWidth: 1.5 }} /> : null}
+            </svg>
+            <Text size="small">{STATE_LABEL[st]}</Text>
+          </Inline>
+        ))}
+      </Inline>
+      <Inline space="space.200" rowSpace="space.050" shouldWrap alignBlock="center">
+        <Inline space="space.075" alignBlock="center">
+          <svg width={18} height={18} aria-hidden>
+            <circle cx={9} cy={9} r={7.5} fill="none" style={{ stroke: c.origin, strokeWidth: 1.5 }} />
+            <circle cx={9} cy={9} r={4} style={{ fill: c.originFill }} />
           </svg>
-          <Text size="small">{STATE_LABEL[st]}</Text>
+          <Text size="small">Changed item</Text>
         </Inline>
-      ))}
-      <Inline space="space.075" alignBlock="center">
-        <svg width={18} height={18} aria-hidden>
-          <circle cx={9} cy={9} r={7.5} fill="none" style={{ stroke: c.origin, strokeWidth: 1.5 }} />
-          <circle cx={9} cy={9} r={4} style={{ fill: c.originFill }} />
-        </svg>
-        <Text size="small">Changed item</Text>
+        <Inline space="space.075" alignBlock="center">
+          <Badge n={1} exposed={false} />
+          <Text size="small">Directly affected (ring 1)</Text>
+        </Inline>
+        <Inline space="space.075" alignBlock="center">
+          <Badge n={2} exposed />
+          <Text size="small">Indirect, unchanged (ring 2)</Text>
+        </Inline>
       </Inline>
-      <Inline space="space.075" alignBlock="center">
-        <Badge n={1} exposed={false} />
-        <Text size="small">Directly affected</Text>
-      </Inline>
-      <Inline space="space.075" alignBlock="center">
-        <Badge n={2} exposed />
-        <Text size="small">Exposed (shown, state unchanged)</Text>
-      </Inline>
-    </Inline>
+    </Stack>
   );
 }
 
@@ -209,3 +232,4 @@ function Badge({ n, exposed }: { n: number; exposed: boolean }) {
     </svg>
   );
 }
+

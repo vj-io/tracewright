@@ -39,6 +39,8 @@ describe('PlanTab', () => {
   it('nothing to re-verify after the scenario ends', async () => {
     mockUrl('step=5');
     render(<PlanTab projectKey="VENT" />);
-    expect(await screen.findByText('Nothing to re-verify. Every link in scope is proven.')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Nothing to re-verify' })).toBeTruthy();
+    expect(screen.getByText(/Every link in scope is proven\./)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Create tasks' })).toBeNull();
   });
 });

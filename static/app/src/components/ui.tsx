@@ -124,39 +124,23 @@ const cardStyle = xcss({
   backgroundColor: 'elevation.surface',
 });
 
-export function Card({ title, step, children }: { title: string; step?: number; children: ReactNode }) {
+/** A setup card; `need` tags it Required or Optional next to its heading. */
+export function Card({ title, need, children }: { title: string; need?: 'required' | 'optional'; children: ReactNode }) {
   return (
     <Box xcss={cardStyle} as="section">
       <Stack space="space.200">
         <Inline space="space.100" alignBlock="center">
-          {step !== undefined ? <StepBadge n={step} /> : null}
           <Heading size="medium" as="h2">
             {title}
           </Heading>
+          {need ? (
+            <Lozenge appearance={need === 'required' ? 'inprogress' : 'default'}>
+              {need === 'required' ? 'Required' : 'Optional'}
+            </Lozenge>
+          ) : null}
         </Inline>
         {children}
       </Stack>
-    </Box>
-  );
-}
-
-const stepStyle = xcss({
-  width: '24px',
-  height: '24px',
-  borderRadius: 'radius.full',
-  backgroundColor: 'color.background.neutral',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  flexShrink: 0,
-});
-
-function StepBadge({ n }: { n: number }) {
-  return (
-    <Box xcss={stepStyle} aria-hidden>
-      <Text size="small" weight="bold">
-        {String(n)}
-      </Text>
     </Box>
   );
 }

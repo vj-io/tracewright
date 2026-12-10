@@ -51,7 +51,12 @@ export function PlanTab({ projectKey, fixVersion }: { projectKey: string; fixVer
       <ResolverView state={plan.state} onRetry={plan.reload}>
         {(items) => {
           const toCreate = items.filter((i) => !i.taskKey).length;
-          if (items.length === 0) return <Text as="p">Nothing to re-verify. Every link in scope is proven.</Text>;
+          if (items.length === 0)
+            return (
+              <SectionMessage appearance="success" title="Nothing to re-verify">
+                <Text as="p">Every link in scope is proven. New work appears here after the next semantic change.</Text>
+              </SectionMessage>
+            );
           return (
             <Stack space="space.200">
               <Inline spread="space-between" alignBlock="center" shouldWrap>

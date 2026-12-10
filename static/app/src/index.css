@@ -8,6 +8,12 @@ body {
 code {
   font-size: 0.92em;
 }
+.tw-chip {
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--ds-background-neutral, #091e420f);
+  color: var(--ds-text, #172b4d);
+}
 .tw-visually-hidden {
   position: absolute;
   width: 1px;
@@ -40,6 +46,25 @@ code {
 .tw-table td.tw-nowrap {
   white-space: nowrap;
   width: 1%;
+}
+/* One width whatever the row holds, so the column does not jump between steps. */
+.tw-table .tw-action {
+  width: 216px;
+  white-space: nowrap;
+}
+/* Narrow panels: let the link wrap and the action column size itself, so nothing scrolls sideways. */
+@media (max-width: 600px) {
+  .tw-table td.tw-nowrap {
+    white-space: normal;
+    overflow-wrap: normal;
+    width: auto;
+  }
+  .tw-table td.tw-nowrap > * {
+    flex-wrap: wrap;
+  }
+  .tw-table .tw-action {
+    width: 1%;
+  }
 }
 .tw-table th {
   text-align: left;
@@ -119,6 +144,21 @@ code {
 .tw-bar-seg {
   min-width: 6px;
 }
+.tw-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.tw-info {
+  display: inline-flex;
+  border-radius: 50%;
+  cursor: help;
+}
+.tw-info:focus-visible {
+  outline: 2px solid var(--ds-border-focused, #388bff);
+  outline-offset: 1px;
+}
 .tw-bar-suspect {
   background-image: repeating-linear-gradient(135deg, transparent 0 4px, rgba(255, 255, 255, 0.35) 4px 7px);
 }
@@ -132,6 +172,19 @@ code {
 }
 
 /* Setup. */
+.tw-details > summary {
+  cursor: pointer;
+  padding: 4px 0;
+  width: fit-content;
+}
+.tw-details > summary:focus-visible {
+  outline: 2px solid var(--ds-border-focused, #388bff);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+.tw-details[open] > summary {
+  margin-bottom: 8px;
+}
 .tw-steps {
   margin: 0;
   padding-left: 20px;
