@@ -107,3 +107,14 @@ export function statesOf(s: Seed, evidence: Evidence[], changes: Change[]): Map<
   const revisionOf = (id: string) => revisionAt(id, '9999-12-31T00:00:00Z', changes);
   return new Map(s.links.map((l) => [l.id, linkState(l, { revisionOf, evidence, changes }).state]));
 }
+
+/** The reference semantic change: Marco edits R1 from 20 s to 30 s (revision 1 → 2). */
+export const r1Change = (s: Seed): Change => ({
+  id: 'chg-r1',
+  artifactId: s.id.R1,
+  classification: 'semantic',
+  fromRevision: 1,
+  toRevision: 2,
+  actorId: 'marco',
+  createdAt: '2026-12-19T06:02:11Z',
+});

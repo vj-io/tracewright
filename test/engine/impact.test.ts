@@ -3,16 +3,12 @@
 import { describe, expect, it } from 'vitest';
 import { buildCone, CONE_MAX_DEPTH, CONE_MAX_NODES } from '../../src/engine/impact';
 import { effectiveSeverity } from '../../src/engine/severity';
-import type { Artifact, Change, Kind, Link, LinkState } from '../../src/engine/types';
-import { loadSeed, refOf, seedEvidence, statesOf } from './seed';
+import type { Artifact, Kind, Link, LinkState } from '../../src/engine/types';
+import { loadSeed, r1Change, refOf, seedEvidence, statesOf } from './seed';
 
 function r1Cone() {
   const s = loadSeed();
-  const r1Change: Change = {
-    id: 'chg-r1', artifactId: s.id.R1, classification: 'semantic', fromRevision: 1, toRevision: 2,
-    actorId: 'marco', createdAt: '2026-12-19T06:02:11Z',
-  };
-  const states = statesOf(s, seedEvidence(s), [r1Change]);
+  const states = statesOf(s, seedEvidence(s), [r1Change(s)]);
   const cone = buildCone(s.id.R1, s.artifacts, s.links, states, effectiveSeverity(s.artifacts, s.links));
   return { s, cone, ref: refOf(s) };
 }
