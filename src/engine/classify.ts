@@ -1,0 +1,167 @@
+// Status: generated, not run
+// Engine spec section 4: change classification. A whitelist: an edit is editorial only when
+// every difference is a format change or a spelling fix; anything else is semantic.
+import { normalizeText } from './normalize';
+import type { Classification, RuleHit } from './types';
+
+/** Content longer than this is classified semantic without a diff (spec 12). */
+export const MAX_DIFF_CHARS = 20000;
+
+// Spec 4.1. Alternatives are tried in order at each position: db(a) and °c before words, and a
+// minus sign belongs to a number only when it does not join two words ("VX-200", "5-10").
+const TOKEN_RE =
+  /db\(a\)|°c(?![\p{L}\p{N}])|(?:(?<![\p{L}\p{N}])[-−])?(?:\d+(?:\.\d+)?|\.\d+)|[\p{L}\p{N}]+|[≤≥<>=±%]/gu;
+const NUMBER_RE = /^-?(?:\d+(?:\.\d+)?|\.\d+)$/;
+
+const words = (list: string) => new Set(list.split(' ').map((w) => w.normalize('NFKC')));
+
+// Spec 4.2, in the order rule hits are reported.
+const CLASSES = [
+  ['NUMBER_WORD', words('zero one two three four five six seven eight nine ten eleven twelve twenty thirty forty fifty hundred thousand once twice half double single')],
+  ['UNIT', words('s ms min h hz khz v mv a ma w pa kpa bar mbar cmh2o mmhg l ml bpm db db(a) °c mm cm m kg g mg µg u iu n j %')],
+  ['COMPARATOR', words('≤ ≥ < > = within least most more less fewer greater exceed exceeds below above under over between maximum minimum max min before after than')],
+  ['MODAL', words('shall must should may will can might')],
+  ['NEGATION', words('not no never none without neither nor cannot')],
+  ['LOGIC', words('and or if unless only except all any each every when while until')],
+  ['DIRECTION', words('high low open opens close closes closed on off enable enabled disable disabled increase decrease start stop upper lower audible visual pass fail true false')],
+] as const;
+
+const isNumber = (token: string | undefined) => token !== undefined && NUMBER_RE.test(token);
+
+/** Lower-cased tokens: numbers, words and protected symbols (spec 4.1). */
+export function tokenize(text: string): string[] {
+  const lower = normalizeText(text).toLowerCase();
+  return Array.from(lower.matchAll(TOKEN_RE), (m) => m[0].replace('−', '-'));
+}
+
+// Protected classes of tokens[i]. A unit word counts only right after a number, so the
+// article "a" or the word "m" in prose is not reported as a unit (it stays semantic anyway).
+function classesAt(tokens: string[], i: number): string[] {
+  const token = tokens[i];
+  const hits: string[] = isNumber(token) ? ['NUMBER'] : [];
+  for (const [rule, set] of CLASSES) {
+    if (!set.has(token)) continue;
+    if (rule === 'UNIT' && !isNumber(tokens[i - 1])) continue;
+    hits.push(rule);
+  }
+  return hits;
+}
+
+type Op = { before: string[]; after: string[]; beforeAt: number; afterAt: number };
+
+// Longest-common-subsequence diff, with the common prefix and suffix trimmed first because
+// most edits touch a few words. Consecutive unmatched tokens form one operation.
+function diff(a: string[], b: string[]): Op[] {
+  let start = 0;
+  while (start < a.length && start < b.length && a[start] === b[start]) start++;
+  let endA = a.length;
+  let endB = b.length;
+  while (endA > start && endB > start && a[endA - 1] === b[endB - 1]) {
+    endA--;
+    endB--;
+  }
+  const n = endA - start;
+  const m = endB - start;
+  // ponytail: full (n+1)×(m+1) table, O(n×m) memory; Hirschberg if long texts ever matter.
+  const lcs = new Uint32Array((n + 1) * (m + 1));
+  const at = (i: number, j: number) => i * (m + 1) + j;
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) {
+      lcs[at(i, j)] =
+        a[start + i] === b[start + j] ? lcs[at(i + 1, j + 1)] + 1 : Math.max(lcs[at(i + 1, j)], lcs[at(i, j + 1)]);
+    }
+  }
+  const ops: Op[] = [];
+  let open: Op | null = null;
+  let i = 0;
+  let j = 0;
+  while (i < n || j < m) {
+    if (i < n && j < m && a[start + i] === b[start + j]) {
+      open = null;
+      i++;
+      j++;
+      continue;
+    }
+    if (!open) {
+      open = { before: [], after: [], beforeAt: start + i, afterAt: start + j };
+      ops.push(open);
+    }
+    if (j >= m || (i < n && lcs[at(i + 1, j)] >= lcs[at(i, j + 1)])) {
+      open.before.push(a[start + i]);
+      i++;
+    } else {
+      open.after.push(b[start + j]);
+      j++;
+    }
+  }
+  return ops;
+}
+
+// Optimal string alignment distance: Levenshtein plus adjacent transposition.
+function editDistance(x: string, y: string): number {
+  const s = [...x];
+  const t = [...y];
+  const d = Array.from({ length: s.length + 1 }, (_, i) => Array.from({ length: t.length + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
+  for (let i = 1; i <= s.length; i++) {
+    for (let j = 1; j <= t.length; j++) {
+      const cost = s[i - 1] === t[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && s[i - 1] === t[j - 2] && s[i - 2] === t[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  }
+  return d[s.length][t.length];
+}
+
+const ALPHA_RE = /^\p{L}+$/u;
+const isSpellingPair = (x: string, y: string) =>
+  ALPHA_RE.test(x) && ALPHA_RE.test(y) && [...x].length >= 6 && [...y].length >= 6 && editDistance(x, y) === 1;
+
+function hit(rule: string, op: Op): RuleHit {
+  const h: RuleHit = { rule };
+  if (op.before.length) h.before = op.before.join(' ');
+  if (op.after.length) h.after = op.after.join(' ');
+  return h;
+}
+
+// Rule hits for one operation (spec 4.3 steps 3 to 6).
+function opHits(op: Op, a: string[], b: string[], terms: Set<string>): RuleHit[] {
+  const rules = new Set<string>();
+  op.before.forEach((_, k) => classesAt(a, op.beforeAt + k).forEach((r) => rules.add(r)));
+  op.after.forEach((_, k) => classesAt(b, op.afterAt + k).forEach((r) => rules.add(r)));
+  if (rules.size) return ['NUMBER', ...CLASSES.map(([r]) => r)].filter((r) => rules.has(r)).map((r) => hit(r, op));
+  if (!op.before.length) return [hit('WORD_ADDED', op)];
+  if (!op.after.length) return [hit('WORD_REMOVED', op)];
+  const [x, y] = [op.before[0], op.after[0]];
+  const oneForOne = op.before.length === 1 && op.after.length === 1;
+  if (oneForOne && !terms.has(x) && !terms.has(y) && isSpellingPair(x, y)) return [hit('SPELLING', op)];
+  return [hit('WORD_CHANGED', op)];
+}
+
+// Tokens that carry meaning: protected classes and project terms. Used so that removing a
+// space ("not able" → "notable") is never read as a format change.
+const protectedTokens = (tokens: string[], terms: Set<string>) =>
+  tokens.filter((t, i) => terms.has(t) || classesAt(tokens, i).length > 0);
+
+const sameList = (x: string[], y: string[]) => x.length === y.length && x.every((t, i) => t === y[i]);
+
+/** Classify an edit from content before to content after (spec 4.3); `protectedTerms` is bonus B3. */
+export function classify(
+  before: string,
+  after: string,
+  opts: { protectedTerms?: string[] } = {},
+): { classification: Classification; reasons: RuleHit[] } {
+  if (normalizeText(before) === normalizeText(after)) return { classification: 'editorial', reasons: [] };
+  if (before.length > MAX_DIFF_CHARS || after.length > MAX_DIFF_CHARS) {
+    return { classification: 'semantic', reasons: [{ rule: 'WORD_CHANGED' }] };
+  }
+  const terms = new Set((opts.protectedTerms ?? []).flatMap(tokenize));
+  const a = tokenize(before);
+  const b = tokenize(after);
+  const formatOnly =
+    sameList(a, b) || (a.join('') === b.join('') && sameList(protectedTokens(a, terms), protectedTokens(b, terms)));
+  if (formatOnly) return { classification: 'editorial', reasons: [{ rule: 'FORMAT_ONLY' }] };
+
+  const hits = diff(a, b).flatMap((op) => opHits(op, a, b, terms));
+  const semantic = hits.filter((h) => h.rule !== 'SPELLING');
+  return semantic.length ? { classification: 'semantic', reasons: semantic } : { classification: 'editorial', reasons: hits };
+}
