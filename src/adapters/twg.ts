@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Teamwork Graph read: teams linked to a space and their members, to suggest reviewers.
 // Called only from UI resolvers, as the user (ER-04). Never throws: every outcome is a status (ER-03).
 import api from '@forge/api';

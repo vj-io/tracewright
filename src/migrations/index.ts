@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Schema migrations v001 to v006, copied verbatim from the data model DDL (section 1).
 // Later schema changes add new numbered migrations and never edit these.
 import { migrationRunner } from '@forge/sql';

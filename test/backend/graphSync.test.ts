@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EvidenceRecord } from '../../src/adapters/sql';
 

@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // ULIDs for every id that is not a Jira id. Callers receive a generator so tests and the
 // engine never depend on the clock or on randomness.
 import { randomBytes } from 'node:crypto';

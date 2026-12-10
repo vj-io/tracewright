@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Consumer of tw-migration (900 s). If the 60 s loop gives up, the queue runs it again later,
 // and hourly re-queues it while schema:version is missing.
 import { migrateSchema } from '../migrations';

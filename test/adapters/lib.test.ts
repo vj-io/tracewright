@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 import { describe, expect, it, vi } from 'vitest';
 import { makeUlid } from '../../src/lib/ids';
 import { fromSqlDateTime, isIsoInstant, toIso, toSqlDateTime } from '../../src/lib/time';

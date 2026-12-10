@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Times are ISO 8601 UTC strings at the edges and DATETIME ('YYYY-MM-DD HH:MM:SS', UTC) in SQL.
 
 export type Clock = () => Date;

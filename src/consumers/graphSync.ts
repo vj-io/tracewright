@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Publishes verification runs to Teamwork Graph for projects that opted in (ADR-008).
 // Proof never depends on this: a run that is not published is still evidence.
 import type { AsyncEvent } from '@forge/events';

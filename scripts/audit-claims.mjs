@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // ER-23: no compliance claims in code, UI strings or the manifest.
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';

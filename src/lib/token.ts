@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // The bench token is shown once and stored only as a SHA-256 hash.
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 

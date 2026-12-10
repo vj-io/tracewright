@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Install and upgrade events start the schema migration in a consumer, which has 900 s.
 import { pushMigration } from '../adapters/queue';
 

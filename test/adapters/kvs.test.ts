@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const store = new Map<string, unknown>();

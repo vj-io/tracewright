@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Forge KVS: settings, markers and small caches (data model section 3).
 import { kvs } from '@forge/kvs';
 import type { Kind, Settings, TeamContext } from '../shared/types';

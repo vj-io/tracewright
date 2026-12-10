@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // The three queues. Event bodies carry ids and a type only (platform guide section 6).
 import { InvocationError, InvocationErrorCode, Queue } from '@forge/events';
 

@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 

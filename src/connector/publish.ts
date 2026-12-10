@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Verification runs as Teamwork Graph documents (API spec 5.2). A document carries keys, the result
 // and the run summary. The builder takes no requirement text, so it cannot publish any (ER-19).
 import { graph, type types } from '@forge/teamwork-graph';

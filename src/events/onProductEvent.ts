@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Jira issue and issue link events. Only marks the issue as pending and queues a recompute:
 // the consumer re-fetches from Jira, so duplicates and out-of-order events do no harm.
 import { setPending } from '../adapters/kvs';

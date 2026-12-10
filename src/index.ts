@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Every function handler named in the manifest (names.json "functions").
 export { resolver } from './resolvers';
 export { onProductEvent } from './events/onProductEvent';

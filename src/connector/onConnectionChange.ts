@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Connector lifecycle (API spec 5.1). An admin connects "Tracewright Evidence" in Atlassian Administration.
 import { deleteGraphConnection, setGraphConnection } from '../adapters/kvs';
 import { pushGraphSync } from '../adapters/queue';

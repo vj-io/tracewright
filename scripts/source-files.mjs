@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Shared by the audit scripts: list source files and report findings with file and line.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';

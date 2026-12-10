@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Bench ingest web trigger (API spec 4). The URL is public, so the token is the only gate:
 // its SHA-256 is compared in constant time with bench:tokenHash, and failures say nothing.
 import type { WebTriggerRequest, WebTriggerResponse } from '@forge/api';

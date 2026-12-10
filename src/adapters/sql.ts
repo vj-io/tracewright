@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Typed access to the six tw_ tables in Forge SQL (tw-db).
 // Every value is a bound parameter. The only text built in code is the number of '?' in an
 // IN list and LIMIT, which is clamped to an integer first (bound LIMIT is not relied on).

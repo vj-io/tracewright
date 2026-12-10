@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // PHASE-2 STUB. One `resolver` function serves every resolver name; each answers a well-formed
 // INTERNAL envelope until phase 2 wires it to stored state.
 import Resolver from '@forge/resolver';

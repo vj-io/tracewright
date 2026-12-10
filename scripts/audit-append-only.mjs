@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // ER-14: no UPDATE or DELETE on tw_audit anywhere in src/. Looks for either word within 80
 // characters of the table name, in either order, so string concatenation cannot hide it.
 import { finish, lineOf, read, rel, sourceFiles } from './source-files.mjs';

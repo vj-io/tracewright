@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // ER-26: every module key, function key, Rovo action, MCP tool, resolver, queue, table, label and
 // audit action used in manifest.yml or src/ must be in names.json.
 // Usage: node scripts/audit-names.mjs [--names <path to names.json>]

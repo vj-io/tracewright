@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Hourly: queue pushes only. The upgraded event fires only on major versions, so this is also how
 // a missing schema or a later migration reaches an install. The sweep for missed Jira events is T29.
 import { getGraphConnection, getSchemaVersion } from '../adapters/kvs';

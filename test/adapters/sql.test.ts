@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Prepared = { query: string; params: unknown[] };

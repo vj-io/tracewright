@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // PHASE-2 STUBS for the six Rovo actions. Each answers a well-formed INTERNAL result and never throws.
 import { fail } from '../lib/envelope';
 

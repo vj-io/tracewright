@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // `forge lint`, with an offline fallback. The CLI refuses to lint without a login or a registered
 // app id, so in those cases this runs the CLI's own manifest schema check and client-side linters directly.
 // The offline run does not include the server-side checks (for example scopes needed by API calls).

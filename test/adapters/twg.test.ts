@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const graph = vi.hoisted(() => ({ handler: vi.fn(), sent: [] as { query: string; variables: any; operationName: string }[] }));

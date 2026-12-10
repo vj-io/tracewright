@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Every resolver answers with an envelope and never throws to the UI.
 import type { Envelope, ErrorCode } from '../shared/types';
 

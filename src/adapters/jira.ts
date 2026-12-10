@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Jira REST v3 calls (API spec 6.1), each available as the app or as the calling user.
 // Background functions compute as the app; everything shown to a person is filtered as that person.
 import api, { route, type RequestInit, type Route } from '@forge/api';

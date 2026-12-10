@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const pushes = vi.hoisted(() => [] as { queue: string; events: any[] }[]);

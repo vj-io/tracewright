@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const calls = vi.hoisted(() => ({ app: [] as unknown[][], user: [] as unknown[][], queue: [] as unknown[] }));
