@@ -6,8 +6,8 @@
 import { inferLink, kindOf } from '../../src/engine/graph';
 import { buildContent } from '../../src/engine/normalize';
 import { ownSeverity } from '../../src/engine/severity';
-import { stampCovers, stampLink } from '../../src/engine/proof';
-import type { Artifact, Evidence, Kind, Link } from '../../src/engine/types';
+import { linkState, revisionAt, stampCovers, stampLink } from '../../src/engine/proof';
+import type { Artifact, Change, Evidence, Kind, Link, LinkState } from '../../src/engine/types';
 import seed from '../fixtures/vx200.json';
 
 export const PROJECT_ID = '10000';
@@ -97,4 +97,13 @@ export function seedEvidence(s: Seed): Evidence[] {
     };
   });
   return [...baselines, ...runs];
+}
+
+/** Issue id → seed ref, for readable assertions. */
+export const refOf = (s: Seed) => Object.fromEntries(Object.entries(s.id).map(([ref, id]) => [id, ref]));
+
+/** Every link's state, with revisions taken from the changes, as recompute will compute them. */
+export function statesOf(s: Seed, evidence: Evidence[], changes: Change[]): Map<string, LinkState> {
+  const revisionOf = (id: string) => revisionAt(id, '9999-12-31T00:00:00Z', changes);
+  return new Map(s.links.map((l) => [l.id, linkState(l, { revisionOf, evidence, changes }).state]));
 }
