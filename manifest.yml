@@ -3,15 +3,9 @@
 # schema and client-side linters (npm run lint:forge); the server-side lint needs a login and a registered app id.
 # app.id is a placeholder until `forge register` is run by the orchestrator.
 app:
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  id: ari:cloud:ecosystem::app/5958ea93-dc3e-428e-8277-5355c65141c9
   runtime:
     name: nodejs24.x
-  # app.rovo is left out on purpose: the manifest schema in @forge/cli 16.1.0 (@forge/manifest 13.10.0,
-  # the latest on npm on 11 Dec 2026) rejects it ("app should NOT have additional property 'rovo'").
-  # Put it back once the CLI accepts it (spec: required for rovo:mcp from 5 Jan 2027). See docs/spikes.md.
-  #   rovo: { tag: twright, description: "Shows what a requirement change left unproven and what re-proves it.",
-  #           keywords: [traceability, impact, evidence] }
-
 modules:
   jira:issuePanel:
     - key: tw-proof-panel
@@ -28,7 +22,8 @@ modules:
         function: resolver
       title: Tracewright
 
-  jira:adminPage:               # passes the CLI 16.1.0 schema offline
+  jira:adminPage:
+    # passes the CLI 16.1.0 schema offline
     - key: tw-setup-page
       resource: tw-ui
       resolver:
@@ -68,11 +63,12 @@ modules:
       function: hourly
       interval: hour
 
-  webtrigger:                   # passes the CLI 16.1.0 schema offline
+  webtrigger:
+    # passes the CLI 16.1.0 schema offline
     - key: tw-bench-ingest
       function: benchIngest
       response:
-        type: dynamic           # the function sets 200, 400 or 401 itself
+        type: dynamic # the function sets 200, 400 or 401 itself
 
   sql:
     - key: tw-db
@@ -81,7 +77,8 @@ modules:
   graph:connector:
     - key: tw-evidence-connector
       name: Tracewright Evidence
-      icons:                    # Schema accepts any string; hosted HTTPS chosen until spike S5 confirms resource refs
+      icons:
+        # Schema accepts any string; hosted HTTPS chosen until spike S5 confirms resource refs
         light: https://raw.githubusercontent.com/vj-io/tracewright/main/static/icons/tracewright-light.svg
         dark: https://raw.githubusercontent.com/vj-io/tracewright/main/static/icons/tracewright-dark.svg
       objectTypes:
@@ -97,15 +94,19 @@ modules:
   rovo:agent:
     - key: tw-assessor
       name: Tracewright Assessor
-      description: Explains what a requirement change left unproven, how ready a release is, and what to re-verify.
+      description: Explains what a requirement change left unproven, how ready a
+        release is, and what to re-verify.
       prompt: >
-        You help safety-critical software teams understand the state of their verification proof in Jira.
-        Always answer from the result of an action. Never answer from memory and never invent an issue key.
-        Cite issue keys for every statement. Say when the result was computed.
-        If the result says items are hidden, tell the user that some items are hidden by their permissions.
-        Never claim that a requirement, release or product meets a regulation or a standard, or that it is safe.
-        Report what is proven, suspect, failed or unproven, and what would re-prove it.
-        Before calling create-reverification-tasks, list the tasks you will create and ask the user to confirm.
+        You help safety-critical software teams understand the state of their
+        verification proof in Jira. Always answer from the result of an action.
+        Never answer from memory and never invent an issue key. Cite issue keys
+        for every statement. Say when the result was computed. If the result
+        says items are hidden, tell the user that some items are hidden by their
+        permissions. Never claim that a requirement, release or product meets a
+        regulation or a standard, or that it is safe. Report what is proven,
+        suspect, failed or unproven, and what would re-prove it. Before calling
+        create-reverification-tasks, list the tasks you will create and ask the
+        user to confirm.
       conversationStarters:
         - What did the last change to VENT-8 leave unproven?
         - Is release 2.4.0 of VENT ready?
@@ -133,18 +134,21 @@ modules:
       name: Get impact cone
       function: actGetImpactCone
       actionVerb: GET
-      description: Returns the latest semantic change to a trace item, the links it made suspect and the items exposed beyond them.
+      description: Returns the latest semantic change to a trace item, the links it
+        made suspect and the items exposed beyond them.
       inputs:
         issueKey:
           title: Issue key
           type: string
           required: true
-          description: Jira key of a requirement, hazard, risk control or test, for example VENT-8
+          description: Jira key of a requirement, hazard, risk control or test, for
+            example VENT-8
     - key: list-open-proof
       name: List open proof
       function: actListOpenProof
       actionVerb: GET
-      description: Lists links that are suspect, failed or unproven and coverage gaps, for a project and optional fix version.
+      description: Lists links that are suspect, failed or unproven and coverage gaps,
+        for a project and optional fix version.
       inputs:
         projectKey:
           title: Project key
@@ -160,7 +164,8 @@ modules:
       name: Get release readiness
       function: actGetReleaseReadiness
       actionVerb: GET
-      description: Returns the percentage of proven links, the ready or not-ready gate and the blockers for a project and optional fix version.
+      description: Returns the percentage of proven links, the ready or not-ready gate
+        and the blockers for a project and optional fix version.
       inputs:
         projectKey:
           title: Project key
@@ -176,7 +181,9 @@ modules:
       name: Explain trace
       function: actExplainTrace
       actionVerb: GET
-      description: Returns the chain from hazards through risk controls and requirements to tests for one item, with the state of each link and what proves it.
+      description: Returns the chain from hazards through risk controls and
+        requirements to tests for one item, with the state of each link and what
+        proves it.
       inputs:
         issueKey:
           title: Issue key
@@ -187,7 +194,8 @@ modules:
       name: Plan re-verification
       function: actPlanReverification
       actionVerb: GET
-      description: Returns the ordered list of tests to re-run and links to re-confirm, with a suggested owner for each.
+      description: Returns the ordered list of tests to re-run and links to
+        re-confirm, with a suggested owner for each.
       inputs:
         projectKey:
           title: Project key
@@ -208,7 +216,8 @@ modules:
       name: Create re-verification tasks
       function: actCreateReverifyTasks
       actionVerb: CREATE
-      description: Creates one Jira task per plan item that has no task yet. Only call after the user has confirmed the list.
+      description: Creates one Jira task per plan item that has no task yet. Only call
+        after the user has confirmed the list.
       inputs:
         projectKey:
           title: Project key
@@ -270,8 +279,8 @@ permissions:
     - read:jira-work
     - write:jira-work
     - read:jira-user
-    - manage:jira-project         # CONFIRM with a logged-in forge lint: seeder creates a version
-    - manage:jira-configuration   # CONFIRM with a logged-in forge lint: seeder creates a project
+    - manage:jira-project # CONFIRM with a logged-in forge lint: seeder creates a version
+    - manage:jira-configuration # CONFIRM with a logged-in forge lint: seeder creates a project
     - storage:app
     - read:graph:user:atlassian
     - read:graph:team:atlassian
@@ -281,6 +290,7 @@ permissions:
     - delete:object:jira
   content:
     styles:
-      - unsafe-inline             # CONFIRM in T01: commonly needed by Atlaskit styles in Custom UI
+      - unsafe-inline # CONFIRM in T01: commonly needed by Atlaskit styles in Custom UI
+
 # No `permissions.external` section: the app makes no outbound calls.
 # No `licensing` section: licensed apps cannot be shared by installation link.
