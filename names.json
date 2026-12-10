@@ -67,7 +67,7 @@
     "actGetReleaseReadiness",
     "actExplainTrace",
     "actPlanReverification",
-    "actCreateReverificationTasks"
+    "actCreateReverifyTasks"
   ],
   "actions": [
     "get-impact-cone",
@@ -193,7 +193,8 @@
     "SEED_LOADED",
     "SETTINGS_CHANGED",
     "BENCH_TOKEN_ROTATED",
-    "REINDEXED"
+    "REINDEXED",
+    "BENCH_AUTH_FAILED"
   ],
   "classifierRules": [
     "FORMAT_ONLY",
