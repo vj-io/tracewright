@@ -1,0 +1,19 @@
+{
+  "name": "tracewright",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tracewright: change impact and evidence-backed proof for safety-critical traceability in Jira (Forge app)",
+  "license": "MIT",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:engine": "vitest run test/engine",
+    "build:ui": "npm --prefix static/app run build",
+    "check": "npm run typecheck && npm test && npm run build:ui"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

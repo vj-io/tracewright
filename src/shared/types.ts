@@ -1,0 +1,198 @@
+// Status: generated, not run
+// Shared contract between the Forge backend (resolvers, actions) and the Custom UI.
+// Transcribed from the API specification, section 1. Change it here, in one place.
+
+export type Kind = 'requirement' | 'hazard' | 'control' | 'test';
+export type LinkType = 'verifies' | 'implements' | 'mitigates' | 'derives';
+export type LinkState = 'proven' | 'suspect' | 'failed' | 'unproven';
+export type Classification = 'editorial' | 'semantic';
+export type TwgStatus = 'ok' | 'empty' | 'unavailable' | 'skipped';
+export type Severity = 1 | 2 | 3;
+export type ErrorCode =
+  | 'NOT_TRACE_ITEM'
+  | 'SETUP_PENDING'
+  | 'FORBIDDEN'
+  | 'NOT_FOUND'
+  | 'INDEPENDENCE_VIOLATION'
+  | 'VALIDATION'
+  | 'LINKING_DISABLED'
+  | 'RATE_LIMITED'
+  | 'GRAPH_UNAVAILABLE'
+  | 'INTERNAL';
+
+export type Envelope<T> =
+  | { ok: true; data: T }
+  | { ok: false; error: { code: ErrorCode; message: string } };
+
+export type ArtifactRef =
+  | {
+      redacted: false;
+      issueKey: string;
+      kind: Kind;
+      title: string;
+      revision: number;
+      effSeverity: Severity;
+      url: string;
+    }
+  | { redacted: true };
+
+export type LinkView = {
+  linkId: string;
+  type: LinkType;
+  from: ArtifactRef;
+  to: ArtifactRef;
+  state: LinkState;
+  provenBy?: {
+    evidenceId: string;
+    kind: 'run' | 'attestation' | 'baseline';
+    at: string;
+    by?: string;
+    summary: string;
+  };
+  suspectSince?: { changeId: string; at: string };
+  taskKey?: string;
+};
+
+export type RuleHit = { rule: string; before?: string; after?: string };
+
+export type ChangeSummary = {
+  changeId: string;
+  issueKey: string;
+  classification: Classification;
+  reasons: RuleHit[];
+  fromRevision: number;
+  toRevision: number;
+  actor?: string;
+  at: string;
+  escalated?: { by: string; reason: string; at: string };
+  impact?: { score: number; suspectLinks: number; coneNodes: number };
+};
+
+export type ConeNode = { ref: ArtifactRef; ring: number; direction: 'up' | 'down' };
+export type ConeEdge = {
+  linkId: string;
+  fromIndex: number;
+  toIndex: number;
+  type: LinkType;
+  state: LinkState;
+};
+export type Cone = {
+  changeId: string;
+  origin: ArtifactRef;
+  nodes: ConeNode[];
+  edges: ConeEdge[];
+  score: number;
+  truncated: boolean;
+  hiddenCount: number;
+  computedAt: string;
+};
+
+export type GapRule = 'NO_TEST' | 'NO_CONTROL';
+
+export type Readiness = {
+  projectKey: string;
+  fixVersion?: string;
+  percent: number | null;
+  gate: 'ready' | 'not-ready';
+  counts: { units: number; proven: number; suspect: number; failed: number; unproven: number };
+  blockers: LinkView[];
+  gaps: { rule: GapRule; item: ArtifactRef }[];
+  hiddenCount: number;
+  computedAt: string;
+};
+
+export type PlanItem = {
+  key: string; // linkId:changeId
+  type: 'rerun' | 'reconfirm';
+  link: LinkView;
+  reason: string;
+  effSeverity: Severity;
+  suggestedOwner?: {
+    accountId: string;
+    displayName: string;
+    source: 'teamwork-graph' | 'item-owner' | 'project-lead';
+  };
+  note?: string;
+  taskKey?: string;
+};
+
+export type TeamContext = {
+  status: TwgStatus;
+  teams: { id: string; name: string }[];
+  members: { accountId: string; displayName: string }[];
+  fetchedAt: string;
+  reason?: string;
+};
+
+export type PanelView = {
+  item: ArtifactRef;
+  links: LinkView[];
+  proven: number;
+  total: number;
+  latestChange?: ChangeSummary;
+  cone?: Cone;
+  pending: boolean;
+  computedAt: string;
+};
+
+export type Settings = {
+  kindLabels: Record<Kind, string>;
+  kindIssueTypes: Record<Kind, string[]>;
+  severityLabels: Record<'1' | '2' | '3', string>;
+  independenceRule: boolean;
+  postImpactRecord: boolean;
+  graphPublishProjects: string[];
+  protectedTerms: Record<string, string[]>;
+};
+
+export type SetupView = {
+  schemaVersion: number | null;
+  seed?: { projectKey: string; issueCount: number; keyMap: Record<string, string>; createdAt: string };
+  seedJob?: { state: 'running' | 'done' | 'failed'; done: number; total: number; error?: string };
+  settings: Settings;
+  bench: { url: string; tokenSet: boolean };
+  graph: {
+    read: TeamContext | null;
+    connection: { connected: boolean; connectedAt?: string };
+    published: { accepted: number; rejected: number; pending: number; skipped: number; lastSyncAt?: string };
+  };
+  health: { lastRecomputeAt?: string; appVersion: string };
+};
+
+export type AuditEntry = {
+  auditId: string;
+  at: string;
+  actor?: string;
+  action: string;
+  targetType: string;
+  targetId: string;
+  detail: Record<string, unknown>;
+};
+
+/** Resolver name -> [payload, result]. The single source for `invoke` typing on both sides. */
+export type ResolverMap = {
+  getPanel: [{ issueKey: string }, PanelView];
+  getCone: [{ changeId: string }, Cone];
+  listChanges: [{ projectKey: string; fixVersion?: string; limit?: number }, ChangeSummary[]];
+  escalateChange: [{ changeId: string; reason: string }, ChangeSummary];
+  attestLink: [{ linkId: string; note: string }, LinkView];
+  getReadiness: [{ projectKey: string; fixVersion?: string }, Readiness];
+  getPlan: [{ projectKey: string; fixVersion?: string; changeId?: string }, PlanItem[]];
+  createTasks: [
+    { projectKey: string; fixVersion?: string; changeId?: string },
+    { created: { key: string; taskKey: string }[]; skipped: number },
+  ];
+  getTeamContext: [{ projectKey: string }, TeamContext];
+  getSetup: [Record<string, never>, SetupView];
+  seedDemo: [{ mode: 'new' | 'existing'; projectKey?: string }, { jobId: string }];
+  reindexProject: [{ projectKey: string }, { jobId: string }];
+  simulateBenchRun: [{ testKey: string; result: 'pass' | 'fail'; summary?: string }, { evidenceId: string }];
+  rotateBenchToken: [Record<string, never>, { token: string; url: string }];
+  saveSettings: [{ settings: Settings }, Settings];
+  exportAudit: [{ projectKey: string; from?: string; to?: string }, { filename: string; csv: string }];
+  // Added beside the spec for the Audit tab (UX spec S2). Registered in names.json.
+  listAudit: [{ projectKey: string; action?: string; limit?: number }, AuditEntry[]];
+  // Added for the project page header and version picker. Registered in names.json.
+  listVersions: [{ projectKey: string }, { id: string; name: string }[]];
+};
+export type ResolverName = keyof ResolverMap;

@@ -1,0 +1,326 @@
+{
+  "note": "Canonical identifiers for Tracewright. Every document and every source file uses these names and no others. Change a name here first, then everywhere.",
+  "app": {
+    "name": "Tracewright",
+    "rovoTag": "twright",
+    "demoProjectKey": "VENT",
+    "demoFixVersion": "2.4.0"
+  },
+  "moduleKeys": {
+    "jira:issuePanel": [
+      "tw-proof-panel"
+    ],
+    "jira:projectPage": [
+      "tw-release-page"
+    ],
+    "jira:adminPage": [
+      "tw-setup-page"
+    ],
+    "trigger": [
+      "tw-issue-events",
+      "tw-lifecycle"
+    ],
+    "consumer": [
+      "tw-recompute-consumer",
+      "tw-migration-consumer",
+      "tw-graph-sync-consumer"
+    ],
+    "scheduledTrigger": [
+      "tw-hourly"
+    ],
+    "webtrigger": [
+      "tw-bench-ingest"
+    ],
+    "sql": [
+      "tw-db"
+    ],
+    "graph:connector": [
+      "tw-evidence-connector"
+    ],
+    "rovo:agent": [
+      "tw-assessor"
+    ],
+    "rovo:mcp": [
+      "tw-mcp"
+    ],
+    "resource": [
+      "tw-ui"
+    ]
+  },
+  "queues": [
+    "tw-recompute",
+    "tw-migration",
+    "tw-graph-sync"
+  ],
+  "functions": [
+    "resolver",
+    "onProductEvent",
+    "enqueueMigration",
+    "runMigration",
+    "recompute",
+    "graphSync",
+    "hourly",
+    "benchIngest",
+    "onConnectionChange",
+    "actGetImpactCone",
+    "actListOpenProof",
+    "actGetReleaseReadiness",
+    "actExplainTrace",
+    "actPlanReverification",
+    "actCreateReverificationTasks"
+  ],
+  "actions": [
+    "get-impact-cone",
+    "list-open-proof",
+    "get-release-readiness",
+    "explain-trace",
+    "plan-reverification",
+    "create-reverification-tasks"
+  ],
+  "mcpTools": [
+    "get-impact-cone",
+    "list-open-proof",
+    "get-release-readiness",
+    "explain-trace",
+    "plan-reverification"
+  ],
+  "resolvers": [
+    "getPanel",
+    "getCone",
+    "listChanges",
+    "escalateChange",
+    "attestLink",
+    "getReadiness",
+    "getPlan",
+    "createTasks",
+    "getSetup",
+    "seedDemo",
+    "reindexProject",
+    "simulateBenchRun",
+    "rotateBenchToken",
+    "saveSettings",
+    "getTeamContext",
+    "exportAudit",
+    "listAudit",
+    "listVersions"
+  ],
+  "tables": [
+    "tw_artifact",
+    "tw_link",
+    "tw_change",
+    "tw_evidence",
+    "tw_impact",
+    "tw_audit"
+  ],
+  "kvsKeys": [
+    "settings",
+    "schema:version",
+    "graph:connection",
+    "bench:tokenHash",
+    "seed:status",
+    "twg:teams:<projectId>",
+    "pending:<issueId>"
+  ],
+  "artifactKinds": [
+    "requirement",
+    "hazard",
+    "control",
+    "test"
+  ],
+  "linkTypes": [
+    "verifies",
+    "implements",
+    "mitigates",
+    "derives"
+  ],
+  "linkStates": [
+    "proven",
+    "suspect",
+    "failed",
+    "unproven"
+  ],
+  "classifications": [
+    "editorial",
+    "semantic"
+  ],
+  "labels": [
+    "tw-requirement",
+    "tw-hazard",
+    "tw-control",
+    "tw-test",
+    "tw-sev-1",
+    "tw-sev-2",
+    "tw-sev-3",
+    "tracewright-reverify"
+  ],
+  "twgStatuses": [
+    "ok",
+    "empty",
+    "unavailable",
+    "skipped"
+  ],
+  "graphPublishStatuses": [
+    "pending",
+    "accepted",
+    "rejected",
+    "skipped"
+  ],
+  "errorCodes": [
+    "NOT_TRACE_ITEM",
+    "SETUP_PENDING",
+    "FORBIDDEN",
+    "NOT_FOUND",
+    "INDEPENDENCE_VIOLATION",
+    "VALIDATION",
+    "LINKING_DISABLED",
+    "RATE_LIMITED",
+    "GRAPH_UNAVAILABLE",
+    "INTERNAL"
+  ],
+  "auditActions": [
+    "ARTIFACT_REGISTERED",
+    "CHANGE_EDITORIAL",
+    "CHANGE_SEMANTIC",
+    "CHANGE_ESCALATED",
+    "LINK_ADDED",
+    "LINK_REMOVED",
+    "LINK_STATE_CHANGED",
+    "EVIDENCE_RECORDED",
+    "LINK_ATTESTED",
+    "TASKS_CREATED",
+    "IMPACT_RECORD_POSTED",
+    "GRAPH_PUBLISHED",
+    "SEED_LOADED",
+    "SETTINGS_CHANGED",
+    "BENCH_TOKEN_ROTATED",
+    "REINDEXED"
+  ],
+  "classifierRules": [
+    "FORMAT_ONLY",
+    "SPELLING",
+    "NUMBER",
+    "NUMBER_WORD",
+    "UNIT",
+    "COMPARATOR",
+    "MODAL",
+    "NEGATION",
+    "LOGIC",
+    "DIRECTION",
+    "WORD_ADDED",
+    "WORD_REMOVED",
+    "WORD_CHANGED"
+  ],
+  "gapRules": [
+    "NO_TEST",
+    "NO_CONTROL"
+  ],
+  "planItemTypes": [
+    "rerun",
+    "reconfirm"
+  ],
+  "scenarioExpected": {
+    "seed": {
+      "units": 24,
+      "proven": 23,
+      "suspect": 0,
+      "failed": 0,
+      "unproven": 1,
+      "percent": 95
+    },
+    "afterR6TypoFix": {
+      "percent": 95,
+      "classification": "editorial"
+    },
+    "afterR1Change": {
+      "proven": 17,
+      "suspect": 6,
+      "failed": 0,
+      "unproven": 1,
+      "percent": 70,
+      "coneNodes": 9,
+      "score": 72.9,
+      "classification": "semantic"
+    },
+    "afterT1T2PassT8Fail": {
+      "proven": 18,
+      "suspect": 3,
+      "failed": 2,
+      "unproven": 1,
+      "percent": 75
+    },
+    "afterT8Pass": {
+      "proven": 20,
+      "suspect": 3,
+      "failed": 0,
+      "unproven": 1,
+      "percent": 83
+    },
+    "afterThreeLinksConfirmed": {
+      "proven": 23,
+      "suspect": 0,
+      "failed": 0,
+      "unproven": 1,
+      "percent": 95
+    }
+  },
+  "seedKeysOnFreshProject": {
+    "H1": "VENT-1",
+    "H2": "VENT-2",
+    "H3": "VENT-3",
+    "C1": "VENT-4",
+    "C2": "VENT-5",
+    "C3": "VENT-6",
+    "C4": "VENT-7",
+    "R1": "VENT-8",
+    "R2": "VENT-9",
+    "R3": "VENT-10",
+    "R4": "VENT-11",
+    "R5": "VENT-12",
+    "R6": "VENT-13",
+    "R7": "VENT-14",
+    "T1": "VENT-15",
+    "T2": "VENT-16",
+    "T3": "VENT-17",
+    "T4": "VENT-18",
+    "T5": "VENT-19",
+    "T6": "VENT-20",
+    "T7": "VENT-21",
+    "T8": "VENT-22",
+    "T9": "VENT-23"
+  },
+  "evidenceKinds": [
+    "run",
+    "attestation",
+    "baseline"
+  ],
+  "evidenceSources": [
+    "bench",
+    "simulated",
+    "manual",
+    "seed"
+  ],
+  "evidenceResults": [
+    "pass",
+    "fail"
+  ],
+  "gates": [
+    "ready",
+    "not-ready"
+  ],
+  "spikes": {
+    "S1": "T01 Custom UI",
+    "S2": "T02 Forge SQL",
+    "S3": "T03 events to queue to consumer",
+    "S4": "T04 Teamwork Graph read",
+    "S5": "T05 connector write",
+    "S6": "T06 Rovo agent and MCP",
+    "S7": "T07 install by link"
+  },
+  "queueEventTypes": [
+    "issue",
+    "link",
+    "evidence",
+    "resync",
+    "seed"
+  ]
+}
