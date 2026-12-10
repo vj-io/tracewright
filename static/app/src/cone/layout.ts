@@ -131,7 +131,8 @@ export function layoutCone(cone: Cone, availableWidth: number): ConeLayout {
     list.sort((a, b) => a.want - b.want || a.i - b.i);
     let prev = -1;
     for (const { e, want } of list) {
-      prev = Number.isFinite(want) ? Math.max(Math.round(want), prev + 1) : prev + 1;
+      // Ties round up the page (toward the origin's row) so the main chain stays one straight line.
+      prev = Number.isFinite(want) ? Math.max(Math.ceil(want - 0.5), prev + 1) : prev + 1;
       rowOf.set(e.id, prev);
     }
   }

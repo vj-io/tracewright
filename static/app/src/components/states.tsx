@@ -45,7 +45,6 @@ export function SetupPending({ autoRetry, onRetry }: { autoRetry: boolean; onRet
   return (
     <SectionMessage
       appearance="information"
-      title="Tracewright is finishing setup"
       actions={<SectionMessageAction onClick={onRetry}>Retry</SectionMessageAction>}
     >
       <Text as="p">Tracewright is finishing setup. This takes under a minute after install.</Text>

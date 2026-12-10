@@ -92,25 +92,43 @@ export function ConeList({ cone }: { cone: Cone }) {
       return {
         key: `n${i}`,
         cells: [
-          { key: 'item', content: <ItemRef item={n.ref} withTitle /> },
-          { key: 'kind', content: n.ref.redacted ? 'Unknown' : KIND_LABEL[n.ref.kind] },
-          { key: 'ring', content: RING_TEXT(n.ring, origin) },
-          { key: 'dir', content: origin ? 'Origin' : n.direction === 'up' ? 'Upstream' : 'Downstream' },
+          {
+            key: 'item',
+            content: (
+              <Stack>
+                <ItemRef item={n.ref} withTitle />
+                <Text size="small" color="color.text.subtle">
+                  {n.ref.redacted ? 'Kind unknown' : KIND_LABEL[n.ref.kind]}
+                </Text>
+              </Stack>
+            ),
+          },
+          {
+            key: 'ring',
+            content: (
+              <Stack>
+                <Text>{RING_TEXT(n.ring, origin)}</Text>
+                {origin ? null : (
+                  <Text size="small" color="color.text.subtle">
+                    {n.direction === 'up' ? 'Upstream' : 'Downstream'}
+                  </Text>
+                )}
+              </Stack>
+            ),
+          },
           {
             key: 'links',
             content: (
               <Stack space="space.050">
-                {touching.map((e) => {
-                  const otherIdx = indexOf(e.fromIndex) === i ? indexOf(e.toIndex) : indexOf(e.fromIndex);
-                  const outgoing = indexOf(e.fromIndex) === i;
-                  return (
-                    <Inline key={e.linkId} space="space.075" alignBlock="center" shouldWrap>
-                      <StateLozenge state={e.state} />
-                      <Text size="small">{outgoing ? e.type : `${e.type} by`}</Text>
-                      <ItemRef item={nodes[otherIdx].ref} />
-                    </Inline>
-                  );
-                })}
+                {touching.map((e) => (
+                  // The whole link on one line, written the same way as in the links table.
+                  <Inline key={e.linkId} space="space.075" alignBlock="center" shouldWrap>
+                    <StateLozenge state={e.state} />
+                    <ItemRef item={nodes[indexOf(e.fromIndex)].ref} />
+                    <Text size="small" color="color.text.subtle">{e.type}</Text>
+                    <ItemRef item={nodes[indexOf(e.toIndex)].ref} />
+                  </Inline>
+                ))}
               </Stack>
             ),
           },
@@ -122,11 +140,9 @@ export function ConeList({ cone }: { cone: Cone }) {
       caption={<Text size="small" color="color.text.subtle">Items reached by this change</Text>}
       head={{
         cells: [
-          { key: 'item', content: 'Item', width: 30 },
-          { key: 'kind', content: 'Kind', width: 12 },
-          { key: 'ring', content: 'Ring', width: 16 },
-          { key: 'dir', content: 'Direction', width: 12 },
-          { key: 'links', content: 'Links in the cone', width: 30 },
+          { key: 'item', content: 'Item', width: 34 },
+          { key: 'ring', content: 'Ring and direction', width: 18 },
+          { key: 'links', content: 'Links in the cone', width: 48 },
         ],
       }}
       rows={rows}

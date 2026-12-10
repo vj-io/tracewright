@@ -15,7 +15,7 @@ export const stateFill: Record<LinkState, string> = {
   proven: token('color.background.success.bold'),
   suspect: token('color.background.warning.bold'),
   failed: token('color.background.danger.bold'),
-  unproven: token('color.background.neutral.bold'),
+  unproven: token('color.background.accent.gray.subtle'),
 };
 
 // Dash patterns carry the state without colour: solid, dashed, solid with a cross, dotted.

@@ -2,7 +2,6 @@
   "name": "tracewright-ui",
   "version": "1.0.0",
   "private": true,
-  "type": "module",
   "description": "Tracewright Custom UI (Forge resource tw-ui): issue panel, project page, setup page",
   "scripts": {
     "dev": "vite",

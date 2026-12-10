@@ -489,7 +489,7 @@ export function setup(q: Query, st: MockState): SetupView {
         ? { accepted: 12, rejected: 0, pending: 0, skipped: 0, lastSyncAt: new Date(NOW - 5 * 60_000).toISOString() }
         : { accepted: 0, rejected: 0, pending: 0, skipped: 12 },
     },
-    health: { lastRecomputeAt: new Date(NOW - 60_000).toISOString(), appVersion: '1.0.0' },
+    health: { lastRecomputeAt: q.flags.has('fresh') ? undefined : new Date(NOW - 60_000).toISOString(), appVersion: '1.0.0' },
   };
 }
 

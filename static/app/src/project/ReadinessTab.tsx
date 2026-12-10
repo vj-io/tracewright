@@ -35,7 +35,7 @@ export function ReadinessTab({ projectKey, fixVersion }: { projectKey: string; f
           <Stack space="space.400">
             <Hero data={data} />
             {data.hiddenCount > 0 ? (
-              <Note icon="lock">{`${plural(data.hiddenCount, 'item')} ${data.hiddenCount === 1 ? 'is' : 'are'} hidden by your Jira permissions and not listed.`}</Note>
+              <Note icon="lock">{`${plural(data.hiddenCount, 'item')} ${data.hiddenCount === 1 ? 'is' : 'are'} hidden by your Jira permissions.`}</Note>
             ) : null}
             <Stack space="space.100">
               <Heading size="small" as="h2">

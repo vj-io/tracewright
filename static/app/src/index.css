@@ -36,7 +36,10 @@ code {
 .tw-table {
   width: 100%;
   border-collapse: collapse;
-  table-layout: fixed;
+}
+.tw-table td.tw-nowrap {
+  white-space: nowrap;
+  width: 1%;
 }
 .tw-table th {
   text-align: left;

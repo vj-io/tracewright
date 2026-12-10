@@ -291,18 +291,18 @@ export function LinksTable({ links, onChanged }: { links: LinkView[]; onChanged:
         <caption className="tw-visually-hidden">Trace links of this item</caption>
         <thead>
           <tr>
-            <th style={{ width: '34%' }}>Link</th>
-            <th style={{ width: '16%' }}>State</th>
-            <th style={{ width: '24%' }}>Proven by</th>
-            <th style={{ width: '26%' }}>Action</th>
+            <th>Link</th>
+            <th>State</th>
+            <th>Proven by</th>
+            <th>Action</th>
           </tr>
         </thead>
         <tbody>
           {links.map((l) => (
             <Fragment key={l.linkId}>
               <tr className={refused === l.linkId ? 'tw-row-flagged' : undefined}>
-                <td>
-                  <Inline space="space.050" shouldWrap alignBlock="center">
+                <td className="tw-nowrap">
+                  <Inline space="space.050" alignBlock="center">
                     <ItemRef item={l.from} />
                     <Text color="color.text.subtle">{l.type}</Text>
                     <ItemRef item={l.to} />
@@ -314,7 +314,7 @@ export function LinksTable({ links, onChanged }: { links: LinkView[]; onChanged:
                 <td>
                   <ProvenBy link={l} />
                 </td>
-                <td>
+                <td className="tw-nowrap">
                   <Stack space="space.050">
                     {l.state !== 'proven' ? (
                       <Button spacing="compact" onClick={() => setAttesting(l)}>
