@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Setup card 3: the evidence bench: ingest URL, token rotation, sample call, simulated runs.
 import { useId, useState } from 'react';
 import Button from '@atlaskit/button/new';

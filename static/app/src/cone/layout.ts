@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Lays the impact cone out as a line diagram, not a force-directed graph: four kind columns,
 // round stations in rows, and connectors that run straight or turn at 45 degrees in the
 // gutters between columns. Pure: same cone and width in, same drawing out.

@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // The signature visual: the impact cone drawn as a line diagram from the pure layout.
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Inline, Text } from '@atlaskit/primitives';

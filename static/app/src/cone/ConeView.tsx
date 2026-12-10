@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // The cone with its notes and a "Show as list" alternative carrying the same content.
 import { useId, useState } from 'react';
 import DynamicTable from '@atlaskit/dynamic-table';

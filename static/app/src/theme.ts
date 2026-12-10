@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // The one place colours are named for SVG drawing (the cone and the readiness bar).
 // Every value is an Atlassian design token, so light and dark themes both work.
 import { token } from '@atlaskit/tokens';

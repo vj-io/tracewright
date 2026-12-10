@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 import '@atlaskit/css-reset';
 import './index.css';
 import { createRoot } from 'react-dom/client';

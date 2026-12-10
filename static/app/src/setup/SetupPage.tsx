@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // S3: the admin setup page (module tw-setup-page): five cards and the footer.
 import { useEffect, useState } from 'react';
 import Button from '@atlaskit/button/new';

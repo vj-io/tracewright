@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Setup card 1: load the fictional VX-200 demo into a new or an existing project.
 import { useState } from 'react';
 import Button from '@atlaskit/button/new';

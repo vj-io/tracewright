@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // S2 Changes tab: every classified change, escalation of editorial ones, and the cone per change.
 import { useState } from 'react';
 import Button from '@atlaskit/button/new';

@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Small shared pieces: lozenges, issue references, times, cards.
 import type { ReactNode } from 'react';
 import CheckMarkIcon from '@atlaskit/icon/core/check-mark';

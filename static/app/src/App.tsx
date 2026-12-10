@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // One Custom UI app for three Jira surfaces: it routes on the Forge module key.
 import { useEffect, useState } from 'react';
 import { view } from '@forge/bridge';

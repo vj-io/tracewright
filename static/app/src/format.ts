@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Pure text helpers shared by every view. No React, no bridge, so they are cheap to test.
 import type { ArtifactRef, Kind, LinkState, LinkView, RuleHit, Severity } from '@shared/types';
 

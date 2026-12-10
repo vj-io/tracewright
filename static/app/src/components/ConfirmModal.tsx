@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Every write goes through this modal: it says what will happen, then runs the write.
 import { useState, type ReactNode } from 'react';
 import Button from '@atlaskit/button/new';

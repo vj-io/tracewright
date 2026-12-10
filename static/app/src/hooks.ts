@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ErrorCode, ResolverName } from '@shared/types';
 import { call, type ApiError, type Payload, type Result } from './api';

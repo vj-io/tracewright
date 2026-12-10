@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // "Escalate to semantic": used from the panel's editorial notice and the Changes tab.
 import { useId, useState } from 'react';
 import { HelperMessage, Label } from '@atlaskit/form';

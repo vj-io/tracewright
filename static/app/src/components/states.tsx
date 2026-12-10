@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // The designed states every resolver call can land in (UX spec S1 state table).
 import type { ReactNode } from 'react';
 import SectionMessage, { SectionMessageAction } from '@atlaskit/section-message';

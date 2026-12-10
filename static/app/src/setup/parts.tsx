@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Pieces shared by the setup cards.
 import { useId, useState, type ReactNode } from 'react';
 import Heading from '@atlaskit/heading';

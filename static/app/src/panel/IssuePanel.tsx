@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // S1: the issue panel (module tw-proof-panel).
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { events } from '@forge/bridge';

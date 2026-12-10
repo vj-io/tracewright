@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Screenshots of every view and designed state, taken from the running mock dev server.
 // It starts nothing: run `npm run dev:mock` first. Usage: node scripts/shots.mjs [name-filter]
 // Env: SHOTS_BASE (default http://127.0.0.1:5173/), SHOTS_OUT (default ../../../artifacts/ui-shots).

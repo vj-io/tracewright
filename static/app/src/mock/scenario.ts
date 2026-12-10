@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Mock mode only. Builds realistic resolver results from the VX-200 demo fixture for the
 // reference scenario steps 0-5, so screens and tests show the real numbers without Jira.
 // Not a second engine: link states per step are written out from the PRD scenario table.

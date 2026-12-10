@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // The only way the UI talks to the backend: typed `invoke` plus Jira navigation.
 import { invoke, router } from '@forge/bridge';
 import type { Envelope, ErrorCode, ResolverMap, ResolverName } from '@shared/types';

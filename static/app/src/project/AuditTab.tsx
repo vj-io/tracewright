@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // S2 Audit tab: the append-only log, filterable by action, exportable as CSV.
 import { useState } from 'react';
 import Button from '@atlaskit/button/new';

@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // S2 Readiness tab: the hero number and gate, the state bar, blockers and coverage gaps.
 import DynamicTable from '@atlaskit/dynamic-table';
 import Heading from '@atlaskit/heading';

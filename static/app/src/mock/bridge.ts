@@ -1,5 +1,5 @@
-// Status: generated, not run
-// Mock mode and tests only: stands in for @forge/bridge (aliased in vite.config.ts).
+// Status: run locally
+// Mock mode and tests only: stands in for @forge/bridge (aliased in vite.config.mts).
 // URL query: ?module=tw-proof-panel|tw-release-page|tw-setup-page &issue=VENT-8 &step=0..5
 //   &state=<flag>[,<flag>] &tab=plan &theme=dark   (flags are listed in readQuery below)
 import type { Envelope, ErrorCode, ResolverMap, ResolverName } from '@shared/types';

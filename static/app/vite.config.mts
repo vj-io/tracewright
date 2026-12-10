@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';

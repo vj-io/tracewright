@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // S2 Plan tab: who should re-verify what, with the Teamwork Graph status said out loud.
 import { useState } from 'react';
 import Button from '@atlaskit/button/new';

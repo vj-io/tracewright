@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // S2: the project page (module tw-release-page): version picker and four tabs.
 import { useEffect, useState } from 'react';
 import { view } from '@forge/bridge';
