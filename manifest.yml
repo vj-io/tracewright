@@ -1,0 +1,283 @@
+# Tracewright manifest
+# Status: generated, not run. Built from 04-platform/manifest.draft.yml; checked with `forge lint` offline only.
+# app.id is a placeholder until `forge register` is run by the orchestrator.
+app:
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  runtime:
+    name: nodejs24.x
+  # app.rovo is left out on purpose: the manifest schema in @forge/cli 16.1.0 (@forge/manifest 13.10.0,
+  # the latest on npm on 11 Dec 2026) rejects it ("app should NOT have additional property 'rovo'").
+  # Put it back once the CLI accepts it (spec: required for rovo:mcp from 5 Jan 2027). See docs/spikes.md.
+  #   rovo: { tag: twright, description: "Shows what a requirement change left unproven and what re-proves it.",
+  #           keywords: [traceability, impact, evidence] }
+
+modules:
+  jira:issuePanel:
+    - key: tw-proof-panel
+      resource: tw-ui
+      resolver:
+        function: resolver
+      title: Tracewright
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
+  jira:projectPage:
+    - key: tw-release-page
+      resource: tw-ui
+      resolver:
+        function: resolver
+      title: Tracewright
+
+  jira:adminPage:               # CONFIRM properties with forge lint
+    - key: tw-setup-page
+      resource: tw-ui
+      resolver:
+        function: resolver
+      title: Tracewright setup
+
+  trigger:
+    - key: tw-issue-events
+      function: onProductEvent
+      events:
+        - avi:jira:created:issue
+        - avi:jira:updated:issue
+        - avi:jira:deleted:issue
+        - avi:jira:created:issuelink
+        - avi:jira:deleted:issuelink
+      filter:
+        ignoreSelf: true
+    - key: tw-lifecycle
+      function: enqueueMigration
+      events:
+        - avi:forge:installed:app
+        - avi:forge:upgraded:app
+
+  consumer:
+    - key: tw-recompute-consumer
+      queue: tw-recompute
+      function: recompute
+    - key: tw-migration-consumer
+      queue: tw-migration
+      function: runMigration
+    - key: tw-graph-sync-consumer
+      queue: tw-graph-sync
+      function: graphSync
+
+  scheduledTrigger:
+    - key: tw-hourly
+      function: hourly
+      interval: hour
+
+  webtrigger:                   # CONFIRM properties with forge lint
+    - key: tw-bench-ingest
+      function: benchIngest
+
+  sql:
+    - key: tw-db
+      engine: mysql
+
+  graph:connector:
+    - key: tw-evidence-connector
+      name: Tracewright Evidence
+      icons:                    # Schema accepts any string; hosted HTTPS chosen until spike S5 confirms resource refs
+        light: https://raw.githubusercontent.com/vj-io/tracewright/main/static/icons/tracewright-light.svg
+        dark: https://raw.githubusercontent.com/vj-io/tracewright/main/static/icons/tracewright-dark.svg
+      objectTypes:
+        - atlassian:document
+      capabilities:
+        replicatesPermissions: false
+        syncFidelity: upsert
+        supportsIncrementalSync: true
+      datasource:
+        onConnectionChange:
+          function: onConnectionChange
+
+  rovo:agent:
+    - key: tw-assessor
+      name: Tracewright Assessor
+      description: Explains what a requirement change left unproven, how ready a release is, and what to re-verify.
+      prompt: >
+        You help safety-critical software teams understand the state of their verification proof in Jira.
+        Always answer from the result of an action. Never answer from memory and never invent an issue key.
+        Cite issue keys for every statement. Say when the result was computed.
+        If the result says items are hidden, tell the user that some items are hidden by their permissions.
+        Never claim that a requirement, release or product meets a regulation or a standard, or that it is safe.
+        Report what is proven, suspect, failed or unproven, and what would re-prove it.
+        Before calling create-reverification-tasks, list the tasks you will create and ask the user to confirm.
+      conversationStarters:
+        - What did the last change to VENT-8 leave unproven?
+        - Is release 2.4.0 of VENT ready?
+        - Plan the re-verification for VENT-8.
+      actions:
+        - get-impact-cone
+        - list-open-proof
+        - get-release-readiness
+        - explain-trace
+        - plan-reverification
+        - create-reverification-tasks
+
+  rovo:mcp:
+    - key: tw-mcp
+      name: Tracewright MCP
+      tools:
+        - get-impact-cone
+        - list-open-proof
+        - get-release-readiness
+        - explain-trace
+        - plan-reverification
+
+  action:
+    - key: get-impact-cone
+      name: Get impact cone
+      function: actGetImpactCone
+      actionVerb: GET
+      description: Returns the latest semantic change to a trace item, the links it made suspect and the items exposed beyond them.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: Jira key of a requirement, hazard, risk control or test, for example VENT-8
+    - key: list-open-proof
+      name: List open proof
+      function: actListOpenProof
+      actionVerb: GET
+      description: Lists links that are suspect, failed or unproven and coverage gaps, for a project and optional fix version.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: Jira project key, for example VENT
+        fixVersion:
+          title: Fix version
+          type: string
+          required: false
+          description: Version name to limit the scope, for example 2.4.0
+    - key: get-release-readiness
+      name: Get release readiness
+      function: actGetReleaseReadiness
+      actionVerb: GET
+      description: Returns the percentage of proven links, the ready or not-ready gate and the blockers for a project and optional fix version.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: Jira project key, for example VENT
+        fixVersion:
+          title: Fix version
+          type: string
+          required: false
+          description: Version name to limit the scope, for example 2.4.0
+    - key: explain-trace
+      name: Explain trace
+      function: actExplainTrace
+      actionVerb: GET
+      description: Returns the chain from hazards through risk controls and requirements to tests for one item, with the state of each link and what proves it.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: Jira key of a trace item
+    - key: plan-reverification
+      name: Plan re-verification
+      function: actPlanReverification
+      actionVerb: GET
+      description: Returns the ordered list of tests to re-run and links to re-confirm, with a suggested owner for each.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: Jira project key
+        fixVersion:
+          title: Fix version
+          type: string
+          required: false
+          description: Version name to limit the scope
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: Limit the plan to the latest change on this item
+    - key: create-reverification-tasks
+      name: Create re-verification tasks
+      function: actCreateReverifyTasks
+      actionVerb: CREATE
+      description: Creates one Jira task per plan item that has no task yet. Only call after the user has confirmed the list.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: Jira project key
+        fixVersion:
+          title: Fix version
+          type: string
+          required: false
+          description: Version name to limit the scope
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: Limit the tasks to the latest change on this item
+
+  function:
+    - key: resolver
+      handler: index.resolver
+    - key: onProductEvent
+      handler: index.onProductEvent
+    - key: enqueueMigration
+      handler: index.enqueueMigration
+    - key: runMigration
+      handler: index.runMigration
+      timeoutSeconds: 900
+    - key: recompute
+      handler: index.recompute
+      timeoutSeconds: 900
+    - key: graphSync
+      handler: index.graphSync
+      timeoutSeconds: 900
+    - key: hourly
+      handler: index.hourly
+    - key: benchIngest
+      handler: index.benchIngest
+    - key: onConnectionChange
+      handler: index.onConnectionChange
+    - key: actGetImpactCone
+      handler: index.actGetImpactCone
+    - key: actListOpenProof
+      handler: index.actListOpenProof
+    - key: actGetReleaseReadiness
+      handler: index.actGetReleaseReadiness
+    - key: actExplainTrace
+      handler: index.actExplainTrace
+    - key: actPlanReverification
+      handler: index.actPlanReverification
+    - key: actCreateReverifyTasks
+      handler: index.actCreateReverifyTasks
+
+resources:
+  - key: tw-ui
+    path: static/app/build
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - manage:jira-project         # CONFIRM with forge lint: seeder creates a version
+    - manage:jira-configuration   # CONFIRM with forge lint: seeder creates a project
+    - storage:app
+    - read:graph:user:atlassian
+    - read:graph:team:atlassian
+    - read:graph:project:jira
+    - write:object:jira
+    - read:object:jira
+    - delete:object:jira
+  content:
+    styles:
+      - unsafe-inline             # CONFIRM: commonly needed by Atlaskit styles in Custom UI
+# No `permissions.external` section: the app makes no outbound calls.
+# No `licensing` section: licensed apps cannot be shared by installation link.
