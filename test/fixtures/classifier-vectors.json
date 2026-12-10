@@ -1,0 +1,30 @@
+{
+  "note": "Engine spec 4.5: the 24 classifier vectors and known limitation L1. The spec writes unchanged text as '…'; here it is filled in with text from the VX-200 seed. expected 'none' means the two texts are equal after normalisation. rule is the first reason the classifier must report (null when there are none).",
+  "vectors": [
+    { "id": "1", "before": "The ventilator shall raise a high-priority apnoea alarm within 20 s of the last detected breath.", "after": "The ventilator shall raise a high-priority apnoea alarm within 30 s of the last detected breath.", "expected": "semantic", "rule": "NUMBER" },
+    { "id": "2", "before": "Alarm volume shall not be adjustible below 45 dB(A).", "after": "Alarm volume shall not be adjustable below 45 dB(A).", "expected": "editorial", "rule": "SPELLING" },
+    { "id": "3", "before": "The ventilator shall raise a high-priority apnoea alarm.", "after": "The ventilator should raise a high-priority apnoea alarm.", "expected": "semantic", "rule": "MODAL" },
+    { "id": "4", "before": "Peak airway pressure shall not exceed 40 cmH2O.", "after": "Peak airway pressure shall exceed 40 cmH2O.", "expected": "semantic", "rule": "NEGATION" },
+    { "id": "5", "before": "The pressure relief valve shall open within 100 ms when the pressure limit is exceeded.", "after": "The pressure relief valve shall open within 100 s when the pressure limit is exceeded.", "expected": "semantic", "rule": "UNIT" },
+    { "id": "6", "before": "The ventilator shall raise an alarm.", "after": "the ventilator shall raise an alarm.", "expected": "editorial", "rule": "FORMAT_ONLY" },
+    { "id": "7", "before": "The event log shall record every alarm with a timestamp", "after": "The event log shall record every alarm with a timestamp.", "expected": "editorial", "rule": "FORMAT_ONLY" },
+    { "id": "8", "before": "The alarm  volume shall not be adjustable below 45 dB(A).", "after": "The alarm volume shall not be adjustable below 45 dB(A).", "expected": "none", "rule": null },
+    { "id": "9", "before": "The alarm tone shall be at least 45 dB(A).", "after": "The alarm tone shall be at most 45 dB(A).", "expected": "semantic", "rule": "COMPARATOR" },
+    { "id": "10", "before": "The apnoea alarm shall be both audible and visual.", "after": "The apnoea alarm shall be both audible or visual.", "expected": "semantic", "rule": "LOGIC" },
+    { "id": "11", "before": "The relief valve shall open when the limit is exceeded.", "after": "The relief valve shall close when the limit is exceeded.", "expected": "semantic", "rule": "DIRECTION" },
+    { "id": "12", "before": "Detect absence of breath and raise a high-priority apnoea alarm.", "after": "Detect absence of breath and raise a low-priority apnoea alarm.", "expected": "semantic", "rule": "DIRECTION" },
+    { "id": "13", "before": "Backup ventilation shall start within 5.0 s of the apnoea alarm.", "after": "Backup ventilation shall start within 50 s of the apnoea alarm.", "expected": "semantic", "rule": "NUMBER" },
+    { "id": "14", "before": "Backup ventilation shall start within 5 s of the apnoea alarm.", "after": "Backup ventilation shall start within five s of the apnoea alarm.", "expected": "semantic", "rule": "NUMBER" },
+    { "id": "15", "before": "Raise the alarm after two breaths are missed.", "after": "Raise the alarm after three breaths are missed.", "expected": "semantic", "rule": "NUMBER_WORD" },
+    { "id": "16", "before": "Measure airway flow on inhale.", "after": "Measure airway flow on exhale.", "expected": "semantic", "rule": "WORD_CHANGED" },
+    { "id": "17", "before": "Confirm the apnoea alarm tone appears.", "after": "Confirm the apnea alarm tone appears.", "expected": "semantic", "rule": "WORD_CHANGED" },
+    { "id": "18", "before": "The ventilator shall raise an alarm.", "after": "The ventilator shall immediately raise an alarm.", "expected": "semantic", "rule": "WORD_ADDED" },
+    { "id": "19", "before": "The ventilator shall raise a high-priority apnoea alarm.", "after": "The ventilator shall raise an apnoea alarm.", "expected": "semantic", "rule": "DIRECTION" },
+    { "id": "20", "before": "The event log shall record every alarm with a timestamp.", "after": "The event log shall record every alarm with a time stamp.", "expected": "editorial", "rule": "FORMAT_ONLY" },
+    { "id": "21", "before": "Peak airway pressure shall not exceed 40 cmH2O.", "after": "Peak airway pressure shall not exceed 40 cmH₂O.", "expected": "none", "rule": null },
+    { "id": "22", "before": "Battery charge appears in the corner.", "after": "Patient name appears in the header.", "expected": "semantic", "rule": "WORD_CHANGED", "note": "The spec row reads 'One sentence' → 'A different sentence', a description of the case. The literal words would hit NUMBER_WORD ('one'); that reading is tested separately in classify.test.ts." },
+    { "id": "23", "before": "Alarm volume shall not be adjustable below 45 dB(A).", "after": "Alarm volume shall not be adjustable below 45 dB.", "expected": "semantic", "rule": "UNIT" },
+    { "id": "24", "before": "Peak airway pressure shall be ≤ 40 cmH2O.", "after": "Peak airway pressure shall be < 40 cmH2O.", "expected": "semantic", "rule": "COMPARATOR" },
+    { "id": "L1", "before": "The clinician may prescribe a bolus.", "after": "The clinician may proscribe a bolus.", "expected": "editorial", "rule": "SPELLING", "note": "Known limitation, kept on purpose: two real words of 6+ letters one edit apart are read as a spelling fix. Mitigations: the Changes tab, escalation, project protected terms (B3)." }
+  ]
+}
