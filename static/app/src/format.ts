@@ -1,0 +1,96 @@
+// Status: generated, not run
+// Pure text helpers shared by every view. No React, no bridge, so they are cheap to test.
+import type { ArtifactRef, Kind, LinkState, LinkView, RuleHit, Severity } from '@shared/types';
+
+export const KIND_LABEL: Record<Kind, string> = {
+  hazard: 'Hazard',
+  control: 'Risk control',
+  requirement: 'Requirement',
+  test: 'Test',
+};
+
+export const STATE_LABEL: Record<LinkState, string> = {
+  proven: 'Proven',
+  suspect: 'Suspect',
+  failed: 'Failed',
+  unproven: 'Unproven',
+};
+
+// Classifier rule ids (names.json classifierRules) in the words a reader expects.
+const RULE_WORDS: Record<string, string> = {
+  FORMAT_ONLY: 'formatting only',
+  SPELLING: 'spelling',
+  NUMBER: 'number',
+  NUMBER_WORD: 'number word',
+  UNIT: 'unit',
+  COMPARATOR: 'comparator',
+  MODAL: 'modal verb',
+  NEGATION: 'negation',
+  LOGIC: 'logic word',
+  DIRECTION: 'direction word',
+  WORD_ADDED: 'word added',
+  WORD_REMOVED: 'word removed',
+  WORD_CHANGED: 'word changed',
+};
+
+export function ruleWord(rule: string): string {
+  return RULE_WORDS[rule] ?? rule.toLowerCase().replace(/_/g, ' ');
+}
+
+/** "20 → 30", "added: alarm", or '' when the hit carries no values. */
+export function ruleValues(hit: RuleHit): string {
+  if (hit.before !== undefined && hit.after !== undefined) return `${hit.before} → ${hit.after}`;
+  if (hit.after !== undefined) return `added: ${hit.after}`;
+  if (hit.before !== undefined) return `removed: ${hit.before}`;
+  return '';
+}
+
+/** "number 20 → 30, unit ms → s" */
+export function reasonsText(hits: RuleHit[]): string {
+  if (hits.length === 0) return 'no rule hits recorded';
+  return hits.map((h) => [ruleWord(h.rule), ruleValues(h)].filter(Boolean).join(' ')).join(', ');
+}
+
+export function refLabel(ref: ArtifactRef): string {
+  return ref.redacted ? 'Hidden item' : ref.issueKey;
+}
+
+export function linkLabel(link: Pick<LinkView, 'from' | 'type' | 'to'>): string {
+  return `${refLabel(link.from)} ${link.type} ${refLabel(link.to)}`;
+}
+
+/** The higher effective severity of the visible ends; 1 when both ends are hidden. */
+export function linkSeverity(link: Pick<LinkView, 'from' | 'to'>): Severity {
+  const sevs = [link.from, link.to].flatMap((r) => (r.redacted ? [] : [r.effSeverity]));
+  return (sevs.length ? Math.max(...sevs) : 1) as Severity;
+}
+
+export function plural(n: number, one: string, many = `${one}s`): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+/** Relative time in plain words. Clock skew into the future reads as "just now". */
+export function relTime(iso: string, now: number): string {
+  const s = Math.round((now - Date.parse(iso)) / 1000);
+  if (Number.isNaN(s)) return 'unknown time';
+  if (s < 5) return 'just now';
+  if (s < 60) return `${s} s ago`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${plural(m, 'minute')} ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${plural(h, 'hour')} ago`;
+  return `${plural(Math.floor(h / 24), 'day')} ago`;
+}
+
+export function exactTime(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime())
+    ? iso
+    : d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'medium' });
+}
+
+/** Rough text width for SVG labels, which cannot wrap or measure themselves before paint. */
+export function truncate(text: string, maxPx: number, pxPerChar = 6.2): string {
+  const max = Math.max(4, Math.floor(maxPx / pxPerChar));
+  return text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`;
+}
