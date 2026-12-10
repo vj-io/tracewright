@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Engine spec section 8: impact cone and score.
 import { compareKeys } from './graph';
 import type { Artifact, Link, LinkState, LinkType, Severity } from './types';
@@ -76,10 +76,7 @@ export function buildCone(
         .sort((a, b) => contribution(b) - contribution(a) || a.ring - b.ring || byKey(a.id, b.id))
         .slice(0, CONE_MAX_NODES)
     : reached;
-  kept.sort(
-    (a, b) =>
-      a.ring - b.ring || (a.direction === b.direction ? 0 : a.direction === 'up' ? -1 : 1) || sev(b.id) - sev(a.id) || byKey(a.id, b.id),
-  );
+  kept.sort((a, b) => a.ring - b.ring || sev(b.id) - sev(a.id) || byKey(a.id, b.id));
 
   const direction = new Map(kept.map((n) => [n.id, n.direction]));
   const inCone = (id: string) => id === originId || direction.has(id);

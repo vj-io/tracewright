@@ -1,8 +1,8 @@
-// Status: generated, not run
+// Status: run locally
 // Public API of the Tracewright engine: pure functions over plain data (engine spec).
 export type { Artifact, Change, Covers, Evidence, Link } from './types';
 export { adfToText, buildContent, contentHash, normalizeText } from './normalize';
-export { classify, MAX_DIFF_CHARS, tokenize } from './classify';
+export { classify, MAX_DIFF_CELLS, MAX_DIFF_CHARS, tokenize } from './classify';
 export { compareKeys, inferLink, kindOf, type KindSettings } from './graph';
 export { effectiveSeverity, ownSeverity } from './severity';
 export {

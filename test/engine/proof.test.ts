@@ -1,9 +1,10 @@
-// Status: generated, not run
+// Status: run locally
 // Engine spec sections 5, 6 and 7: revisions, coverage, proof state, independence.
 import { describe, expect, it } from 'vitest';
 import {
   checkIndependence,
   escalate,
+  latestChangesOnLink,
   latestSemanticChange,
   linkState,
   revisionAt,
@@ -174,6 +175,12 @@ describe('independence (spec 6)', () => {
   it('with the rule off, allows the author and reports the waived change for the audit log', () => {
     expect(checkIndependence(implementsLink, 'marco', [rChange], false)).toEqual({ allowed: true, waivedChangeId: 'chg1' });
     expect(checkIndependence(implementsLink, 'priya', [rChange], false)).toEqual({ allowed: true });
+  });
+
+  it('latestChangesOnLink lists the latest change on each end, latest first', () => {
+    const cChange = change({ id: 'chgC', artifactId: 'C', createdAt: T3, actorId: 'lee' });
+    expect(latestChangesOnLink(implementsLink, [rChange, cChange]).map((c) => c.id)).toEqual(['chgC', 'chg1']);
+    expect(checkIndependence(implementsLink, 'marco', [rChange, { ...cChange, actorId: 'marco' }], true)).toMatchObject({ changeId: 'chgC' });
   });
 
   it('latestSemanticChange ignores editorial changes and changes after the given time', () => {

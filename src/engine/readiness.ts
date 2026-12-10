@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Engine spec section 9: release readiness.
 import { compareKeys } from './graph';
 import type { Artifact, GapRule, Link, LinkState, Severity } from './types';

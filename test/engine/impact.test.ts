@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Engine spec section 8: impact cone and score.
 import { describe, expect, it } from 'vitest';
 import { buildCone, CONE_MAX_DEPTH, CONE_MAX_NODES } from '../../src/engine/impact';
@@ -14,6 +14,13 @@ function r1Cone() {
 }
 
 describe('the R1 cone (spec 8 reference)', () => {
+  it('does not depend on the order links arrive in', () => {
+    const { s, cone } = r1Cone();
+    const states = statesOf(s, seedEvidence(s), [r1Change(s)]);
+    const reversed = buildCone(s.id.R1, s.artifacts, [...s.links].reverse(), states, effectiveSeverity(s.artifacts, s.links));
+    expect(reversed).toEqual(cone);
+  });
+
   it('is C1, R2, R3, T1, T2, T8 at ring 1 and H1, T3, T4 at ring 2', () => {
     const { s, cone, ref } = r1Cone();
     expect(cone.originId).toBe(s.id.R1);
@@ -75,10 +82,10 @@ describe('bounds (spec 8 and 12)', () => {
   });
 
   it(`caps the cone at ${CONE_MAX_NODES} nodes, keeping the highest contributions, and sets truncated`, () => {
-    // Origin O reaches no hazard itself. 299 parents P (up, ring 1, severity 1, contribution 1 each);
+    // Origin O reaches no hazard itself. 299 parents A (up, ring 1, severity 1, contribution 1 each);
     // one derived requirement D (down, ring 1) that implements a control of a severity 3 hazard,
-    // and its test TD (down, ring 2, contribution 9 × 0.7 = 6.3). 301 nodes: one P must go, TD stays.
-    const parents = Array.from({ length: 299 }, (_, i) => art(`P${i + 1}`, 'requirement'));
+    // and its test TD (down, ring 2, contribution 9 × 0.7 = 6.3). 301 nodes: one A must go, TD stays.
+    const parents = Array.from({ length: 299 }, (_, i) => art(`A${i + 1}`, 'requirement'));
     const artifacts = [
       art('O', 'requirement'), ...parents, art('D', 'requirement'), art('TD', 'test'), art('C', 'control'), art('H', 'hazard', 3),
     ];
@@ -92,12 +99,26 @@ describe('bounds (spec 8 and 12)', () => {
     const ids = cone.nodes.map((n) => n.id);
     expect(ids).toContain('TD');
     expect(ids).toContain('D');
-    expect(ids).not.toContain('P299'); // lowest contribution, last by key among equals
+    expect(ids).not.toContain('A299'); // lowest contribution, last by key among equals
     expect(ids).not.toContain('C'); // up from a down node: not in the cone
-    expect(cone.edges.every((e) => e.from !== 'P299' && e.to !== 'P299')).toBe(true);
+    expect(cone.edges.every((e) => e.from !== 'A299' && e.to !== 'A299')).toBe(true);
+    // Output order: ring, then severity (D before the A parents despite its later key), then key.
+    expect(ids.slice(0, 3)).toEqual(['D', 'A1', 'A2']);
+    expect(ids.at(-1)).toBe('TD');
     // The score counts every node reached, so truncation never lowers it: 299 × 1 + 9 + 6.3.
     expect(cone.score).toBe(314.3);
     expect(CONE_MAX_NODES).toBe(300);
+  });
+
+  it('on a cycle, leaves the origin out and keeps a node once, at its nearer ring', () => {
+    const artifacts = [art('A', 'requirement'), art('B', 'requirement'), art('C', 'requirement')];
+    const links = [link('A', 'B', 'derives'), link('B', 'A', 'derives'), link('C', 'B', 'derives')];
+    const cone = buildCone('A', artifacts, links, allProven(links), effectiveSeverity(artifacts, links));
+    // B is 1 up (A→B) and 1 down (B→A): kept once, as up. C is 2 down (C→B→A) and not up from A.
+    expect(cone.nodes).toEqual([
+      { id: 'B', ring: 1, direction: 'up' },
+      { id: 'C', ring: 2, direction: 'down' },
+    ]);
   });
 
   it('is empty with a score of 0 for an item with no links', () => {

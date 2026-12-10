@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Acceptance gate G1: the PRD section 7 reference scenario on the VX-200 seed, run through the
 // public engine API the way the recompute consumer will use it. Expected numbers come from
 // names.json → scenarioExpected, not from this file.

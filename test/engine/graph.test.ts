@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Engine spec section 2: kinds, link meaning, effective severity.
 import { describe, expect, it } from 'vitest';
 import { compareKeys, inferLink, kindOf } from '../../src/engine/graph';
@@ -139,5 +139,12 @@ describe('effectiveSeverity (spec 2.3)', () => {
 describe('compareKeys', () => {
   it('orders issue keys by number, so VENT-9 comes before VENT-10', () => {
     expect(['VENT-10', 'VENT-9', 'ABC-2', 'VENT-1'].sort(compareKeys)).toEqual(['ABC-2', 'VENT-1', 'VENT-9', 'VENT-10']);
+  });
+
+  it('decides at the first differing number, and reads leading zeros as the same number', () => {
+    expect(compareKeys('20013:chg-z', '20014:chg-a')).toBeLessThan(0);
+    expect(compareKeys('A-07-B', 'A-7-A')).toBeGreaterThan(0);
+    expect(compareKeys('VENT-1', 'VENT-1-A')).toBeLessThan(0);
+    expect(compareKeys('VENT-8', 'VENT-8')).toBe(0);
   });
 });

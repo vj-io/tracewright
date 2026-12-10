@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // ER-08: the engine is pure. No Forge imports, no clock, no randomness, no I/O.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';

@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Engine spec section 4: change classification. A whitelist: an edit is editorial only when
 // every difference is a format change or a spelling fix; anything else is semantic.
 import { normalizeText } from './normalize';
@@ -6,6 +6,8 @@ import type { Classification, RuleHit } from './types';
 
 /** Content longer than this is classified semantic without a diff (spec 12). */
 export const MAX_DIFF_CHARS = 20000;
+/** Largest diff table, in cells, after the common prefix and suffix are trimmed; beyond it, semantic. */
+export const MAX_DIFF_CELLS = 4_000_000;
 
 // Spec 4.1. Alternatives are tried in order at each position: db(a) and °c before words, and a
 // minus sign belongs to a number only when it does not join two words ("VX-200", "5-10").
@@ -51,7 +53,8 @@ type Op = { before: string[]; after: string[]; beforeAt: number; afterAt: number
 
 // Longest-common-subsequence diff, with the common prefix and suffix trimmed first because
 // most edits touch a few words. Consecutive unmatched tokens form one operation.
-function diff(a: string[], b: string[]): Op[] {
+// Null when the table would pass MAX_DIFF_CELLS.
+function diff(a: string[], b: string[]): Op[] | null {
   let start = 0;
   while (start < a.length && start < b.length && a[start] === b[start]) start++;
   let endA = a.length;
@@ -62,7 +65,8 @@ function diff(a: string[], b: string[]): Op[] {
   }
   const n = endA - start;
   const m = endB - start;
-  // ponytail: full (n+1)×(m+1) table, O(n×m) memory; Hirschberg if long texts ever matter.
+  // ponytail: full (n+1)×(m+1) table, capped by MAX_DIFF_CELLS; Hirschberg if huge rewrites must be diffed.
+  if ((n + 1) * (m + 1) > MAX_DIFF_CELLS) return null;
   const lcs = new Uint32Array((n + 1) * (m + 1));
   const at = (i: number, j: number) => i * (m + 1) + j;
   for (let i = n - 1; i >= 0; i--) {
@@ -144,6 +148,12 @@ const protectedTokens = (tokens: string[], terms: Set<string>) =>
 
 const sameList = (x: string[], y: string[]) => x.length === y.length && x.every((t, i) => t === y[i]);
 
+// Too large to diff within the bounds: semantic, conservatively, with no before and after.
+const wholeTextChanged = (): { classification: Classification; reasons: RuleHit[] } => ({
+  classification: 'semantic',
+  reasons: [{ rule: 'WORD_CHANGED' }],
+});
+
 /** Classify an edit from content before to content after (spec 4.3); `protectedTerms` is bonus B3. */
 export function classify(
   before: string,
@@ -151,9 +161,7 @@ export function classify(
   opts: { protectedTerms?: string[] } = {},
 ): { classification: Classification; reasons: RuleHit[] } {
   if (normalizeText(before) === normalizeText(after)) return { classification: 'editorial', reasons: [] };
-  if (before.length > MAX_DIFF_CHARS || after.length > MAX_DIFF_CHARS) {
-    return { classification: 'semantic', reasons: [{ rule: 'WORD_CHANGED' }] };
-  }
+  if (before.length > MAX_DIFF_CHARS || after.length > MAX_DIFF_CHARS) return wholeTextChanged();
   const terms = new Set((opts.protectedTerms ?? []).flatMap(tokenize));
   const a = tokenize(before);
   const b = tokenize(after);
@@ -161,7 +169,9 @@ export function classify(
     sameList(a, b) || (a.join('') === b.join('') && sameList(protectedTokens(a, terms), protectedTokens(b, terms)));
   if (formatOnly) return { classification: 'editorial', reasons: [{ rule: 'FORMAT_ONLY' }] };
 
-  const hits = diff(a, b).flatMap((op) => opHits(op, a, b, terms));
+  const ops = diff(a, b);
+  if (!ops) return wholeTextChanged();
+  const hits = ops.flatMap((op) => opHits(op, a, b, terms));
   const semantic = hits.filter((h) => h.rule !== 'SPELLING');
   return semantic.length ? { classification: 'semantic', reasons: semantic } : { classification: 'editorial', reasons: hits };
 }

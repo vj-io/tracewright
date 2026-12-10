@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Builds the VX-200 seed (test/fixtures/vx200.json) as engine data, the way the seeder and
 // recompute will: issue ids 10001..10023 and keys VENT-1..VENT-23 in file order, Jira link ids
 // 20001.., kinds from labels, link meaning inferred from kinds, a baseline per design link and

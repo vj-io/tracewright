@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Engine spec section 10: re-verification plan, owners, order, idempotent task keys.
 import { describe, expect, it } from 'vitest';
 import { buildPlan, MAX_TASKS_PER_CALL, selectTasks, type PlanEntry } from '../../src/engine/plan';
@@ -123,5 +123,21 @@ describe('change authors', () => {
     const r2r1 = plan.find((p) => p.link.from === s.id.R2 && p.link.to === s.id.R1)!;
     expect(r2r1.owner).toEqual({ accountId: 'dana', source: 'teamwork-graph' });
     expect(r2r1.key).toBe(`${r2r1.link.id}:chg-r2`); // the latest change on either end
+  });
+});
+
+describe('plan order tie-breaks', () => {
+  it('orders by issue keys (dependent, then depended-on), not by link id', () => {
+    const art = (id: string, key: string, kind: 'test' | 'requirement') => ({ id, key, kind, projectId: 'P', revision: 1 });
+    const artifacts = [art('ta', 'K-9', 'test'), art('tb', 'K-10', 'test'), art('r', 'K-1', 'requirement'), art('r2', 'K-20', 'requirement')];
+    const links = [
+      { id: 'L0', from: 'ta', to: 'r2', type: 'verifies' as const },
+      { id: 'L1', from: 'tb', to: 'r', type: 'verifies' as const },
+      { id: 'L2', from: 'ta', to: 'r', type: 'verifies' as const },
+    ];
+    const plan = buildPlan({
+      links, states: new Map(), artifacts, effSev: new Map(), changes: [], reviewers: [],
+    });
+    expect(plan.map((p) => p.link.id)).toEqual(['L2', 'L0', 'L1']); // K-9→K-1, K-9→K-20, K-10→K-1
   });
 });

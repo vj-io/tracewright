@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Engine spec sections 2.1 and 2.3: own and effective severity.
 import type { Settings } from '../shared/types';
 import type { Artifact, Link, Severity } from './types';

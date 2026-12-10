@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Engine spec section 9: release readiness.
 import { describe, expect, it } from 'vitest';
 import { computeReadiness } from '../../src/engine/readiness';

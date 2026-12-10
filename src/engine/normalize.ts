@@ -1,15 +1,14 @@
-// Status: generated, not run
+// Status: run locally
 // Engine spec section 3: content, normalisation and hash.
 import { createHash } from 'node:crypto';
 
 type AdfNode = { type?: unknown; text?: unknown; content?: unknown };
 
-// Inline nodes that sit inside a paragraph or heading. A node whose children include one of
-// these concatenates them; any other node holds blocks and joins them with a newline.
-const INLINE = new Set([
-  'text', 'hardBreak', 'mention', 'emoji', 'inlineCard', 'status', 'date', 'placeholder', 'mediaInline',
-  'inlineExtension',
-]);
+// A node whose children include text or a hard break holds inline content and concatenates it;
+// any other node holds blocks and joins them with a newline. Other inline nodes (mention, emoji,
+// status, date, cards) carry no text node, so they add nothing either way.
+const INLINE = new Set(['text', 'hardBreak']);
+// Media is ignored whole, captions included.
 const MEDIA = new Set(['media', 'mediaSingle', 'mediaGroup', 'mediaInline']);
 
 function nodeText(node: AdfNode): string {

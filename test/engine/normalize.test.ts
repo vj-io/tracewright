@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Engine spec section 3: content, normalisation and hash.
 import { describe, expect, it } from 'vitest';
 import { adfToText, buildContent, contentHash, normalizeText } from '../../src/engine/normalize';
@@ -23,8 +23,11 @@ describe('adfToText', () => {
     expect(adfToText(adf)).toBe('The valve shall open fast.');
   });
 
-  it('ignores media', () => {
-    const media = { type: 'mediaSingle', content: [{ type: 'media', attrs: { id: 'x', type: 'file' } }] };
+  it('ignores media, captions included', () => {
+    const media = {
+      type: 'mediaSingle',
+      content: [{ type: 'media', attrs: { id: 'x', type: 'file' } }, { type: 'caption', content: [text('Figure 1')] }],
+    };
     expect(adfToText(doc(para(text('Before')), media, para(text('After'))))).toBe('Before\nAfter');
   });
 

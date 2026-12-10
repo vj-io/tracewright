@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Engine spec section 11: change impact record (plain text; the backend wraps it in ADF).
 import { CONE_MAX_NODES, type ImpactCone } from './impact';
 import type { PlanEntry } from './plan';

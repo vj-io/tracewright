@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Engine spec section 10: re-verification plan.
 import { compareKeys } from './graph';
 import { latestChangesOnLink } from './proof';

@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Engine spec sections 5, 6 and 7: revisions, evidence coverage, proof state, independence.
 // A link's state is a pure function of revisions and evidence; nothing here sets it by hand.
 import type { Change, Covers, Evidence, Link, LinkState } from './types';

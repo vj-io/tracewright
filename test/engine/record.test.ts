@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Engine spec section 11: change impact record.
 import { describe, expect, it } from 'vitest';
 import { buildCone } from '../../src/engine/impact';

@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Engine spec sections 2.1 and 2.2: kinds and link meaning.
 import type { Settings } from '../shared/types';
 import type { Kind, Link, LinkType } from './types';
@@ -77,6 +77,6 @@ export function compareKeys(a: string, b: string): number {
     }
     return x[i] < y[i] ? -1 : 1;
   }
-  if (x.length !== y.length) return x.length - y.length;
+  // Every chunk equal so far: the shorter key is a prefix of the longer one.
   return a < b ? -1 : a > b ? 1 : 0;
 }

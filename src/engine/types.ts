@@ -1,4 +1,4 @@
-// Status: generated, not run
+// Status: run locally
 // Plain data the engine works on. Ids are Jira ids (issue id, issue link id) or ids the
 // caller generated; times are ISO 8601 UTC strings. The backend maps these to the API types.
 import type { Classification, GapRule, Kind, LinkState, LinkType, RuleHit, Severity } from '../shared/types';
