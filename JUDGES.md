@@ -17,7 +17,7 @@ All data in the demo is fictional. Tracewright supports a quality system; it doe
 1. In Jira, open **Settings** (gear icon) and choose **Marketplace apps**. In the left menu, under **Apps**, choose **Tracewright setup**. If the left menu has no **Apps** section, choose **Marketplace apps** in the **Switch settings** menu above it. (Later, the **Setup** link at the top right of any project's Tracewright page opens the same page.)
 2. In the **Demo data** card press **Load VX-200 demo**, then confirm **Create project VENT**.
 3. Wait for the green message "VENT: 23 issues created". The card shows progress ("Creating n of 23") while it runs. The demo's nine bench runs are processed before the message appears, so the demo is complete when you see it.
-4. If your site does not let you create projects, press **Use an existing project instead**, pick a software project and confirm. The card then lists which issue keys stand for R1, T1 and so on. The steps below use the keys of a fresh VENT project; in another project read the keys from that list.
+4. If your site does not let you create projects, press **Use an existing project instead**, pick a software project and confirm. The card then lists which issue keys stand for R1, T1 and so on. The steps below use the keys of a fresh VENT project; in another project read the keys from that list. In a project Tracewright did not create, **Open** may land on a missing page until you add the Tracewright view to the project's tabs (the **+** after them, under Apps).
 
 The demo is a small ventilator software project: 3 hazards, 4 risk controls, 7 requirements and 9 tests, linked, with a passing bench run on every test.
 
