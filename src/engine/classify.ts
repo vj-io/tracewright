@@ -188,17 +188,22 @@ function hit(rule: string, op: Op): RuleHit {
   return h;
 }
 
+// Protected rules in the order they are reported; a project's protected term (bonus B3) comes last.
+const PROTECTED_RULES = ['NUMBER', ...CLASSES.map(([r]) => r), 'PROTECTED_TERM'];
+
 // Rule hits for one operation (spec 4.3 steps 3 to 6).
 function opHits(op: Op, a: string[], b: string[], terms: Set<string>): RuleHit[] {
   const rules = new Set<string>();
   op.before.forEach((_, k) => classesAt(a, op.beforeAt + k).forEach((r) => rules.add(r)));
   op.after.forEach((_, k) => classesAt(b, op.afterAt + k).forEach((r) => rules.add(r)));
-  if (rules.size) return ['NUMBER', ...CLASSES.map(([r]) => r)].filter((r) => rules.has(r)).map((r) => hit(r, op));
+  // A term added, removed or changed is its own hit, so the risk rank can see it from the stored reasons.
+  if ([...op.before, ...op.after].some((t) => terms.has(t))) rules.add('PROTECTED_TERM');
+  if (rules.size) return PROTECTED_RULES.filter((r) => rules.has(r)).map((r) => hit(r, op));
   if (!op.before.length) return [hit('WORD_ADDED', op)];
   if (!op.after.length) return [hit('WORD_REMOVED', op)];
   const [x, y] = [op.before[0], op.after[0]];
   const oneForOne = op.before.length === 1 && op.after.length === 1;
-  if (oneForOne && !terms.has(x) && !terms.has(y) && isSpellingPair(x, y)) return [hit('SPELLING', op)];
+  if (oneForOne && isSpellingPair(x, y)) return [hit('SPELLING', op)];
   return [hit('WORD_CHANGED', op)];
 }
 

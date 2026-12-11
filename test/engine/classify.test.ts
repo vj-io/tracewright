@@ -177,12 +177,12 @@ describe('conservative choices beyond the spec (rule 11: when unsure, semantic)'
 });
 
 describe('project protected terms (bonus B3)', () => {
-  it('turn a would-be spelling fix into a semantic WORD_CHANGED', () => {
+  it('turn a would-be spelling fix into a semantic PROTECTED_TERM hit', () => {
     expect(classify('Connect the Pulsr sensor.', 'Connect the Pulse sensor.').classification).toBe('editorial');
     const r = classify('Connect the Pulsr sensor.', 'Connect the Pulse sensor.', { protectedTerms: ['Pulsr'] });
     expect(r).toEqual({
       classification: 'semantic',
-      reasons: [{ rule: 'WORD_CHANGED', before: 'pulsr', after: 'pulse' }],
+      reasons: [{ rule: 'PROTECTED_TERM', before: 'pulsr', after: 'pulse' }],
     });
   });
 

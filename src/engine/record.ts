@@ -2,6 +2,7 @@
 // Engine spec section 11: change impact record (plain text; the backend wraps it in ADF).
 import { CONE_MAX_NODES, type ImpactCone } from './impact';
 import type { PlanEntry } from './plan';
+import { riskText } from './risk';
 import type { Artifact, Change, RuleHit } from './types';
 
 export type ImpactRecordInput = {
@@ -41,6 +42,7 @@ export function renderImpactRecord(input: ImpactRecordInput): string {
   const escalation = change.escalatedAt
     ? [`Escalated to semantic by ${name(change.escalatedBy ?? 'unknown')}: ${change.escalationReason ?? ''}`]
     : [];
+  const risk = riskText(change.classification, input.reasons, !!change.escalatedAt);
 
   const suspect = cone.edges
     .filter((e) => e.state === 'suspect' && (e.from === cone.originId || e.to === cone.originId))
@@ -70,6 +72,7 @@ export function renderImpactRecord(input: ImpactRecordInput): string {
     'Classification',
     why,
     ...escalation,
+    ...(risk ? [`Risk: ${risk}`] : []),
     '',
     `Links now suspect (${suspect.length})`,
     ...list(suspect),
