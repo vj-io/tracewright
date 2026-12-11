@@ -37,18 +37,36 @@ export function ruleWord(rule: string): string {
   return RULE_WORDS[rule] ?? rule.toLowerCase().replace(/_/g, ' ');
 }
 
-/** "20 → 30", "added: alarm", or '' when the hit carries no values. */
+/** The first six words of a value. A rewritten paragraph would fill the banner; the export keeps the full text. */
+export function clip(value: string, words = 6): string {
+  const w = value.split(' ');
+  return w.length > words ? `${w.slice(0, words).join(' ')} …` : value;
+}
+
+/** "20 → 30", "added: alarm", "alarm" for a word added, or '' when the hit carries no values. */
 export function ruleValues(hit: RuleHit): string {
-  if (hit.before !== undefined && hit.after !== undefined) return `${hit.before} → ${hit.after}`;
-  if (hit.after !== undefined) return `added: ${hit.after}`;
-  if (hit.before !== undefined) return `removed: ${hit.before}`;
+  if (hit.before !== undefined && hit.after !== undefined) return `${clip(hit.before)} → ${clip(hit.after)}`;
+  if (hit.after !== undefined) return hit.rule === 'WORD_ADDED' ? clip(hit.after) : `added: ${clip(hit.after)}`;
+  if (hit.before !== undefined) return hit.rule === 'WORD_REMOVED' ? clip(hit.before) : `removed: ${clip(hit.before)}`;
   return '';
+}
+
+/** Consecutive hits on the same text share it: "modal verb, negation" + "added: no alarm …". */
+export function hitGroups(hits: RuleHit[]): { words: string; values: string }[] {
+  const groups: { words: string; values: string }[] = [];
+  for (const h of hits) {
+    const values = ruleValues(h);
+    const last = groups[groups.length - 1];
+    if (last && values && last.values === values) last.words += `, ${ruleWord(h.rule)}`;
+    else groups.push({ words: ruleWord(h.rule), values });
+  }
+  return groups;
 }
 
 /** "number 20 → 30, unit ms → s" */
 export function reasonsText(hits: RuleHit[]): string {
   if (hits.length === 0) return 'no rule hits recorded';
-  return hits.map((h) => [ruleWord(h.rule), ruleValues(h)].filter(Boolean).join(' ')).join(', ');
+  return hitGroups(hits).map((g) => [g.words, g.values].filter(Boolean).join(' ')).join(', ');
 }
 
 export function refLabel(ref: ArtifactRef): string {

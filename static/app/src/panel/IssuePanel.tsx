@@ -19,7 +19,7 @@ import { ConfirmModal } from '../components/ConfirmModal';
 import { EscalateModal } from '../components/EscalateModal';
 import { ResolverView } from '../components/states';
 import { ItemRef, KindLozenge, RelTime, SeverityText, SkeletonBar, StateLozenge, Term, TermHelp } from '../components/ui';
-import { exactTime, plural, ruleValues, ruleWord } from '../format';
+import { exactTime, hitGroups, plural, ruleWord } from '../format';
 import { useNow, useResolver } from '../hooks';
 
 export const POLL_MS = 5_000;
@@ -139,10 +139,10 @@ function PanelBody({ data, projectKey, onChanged }: { data: PanelView; projectKe
 function Reasons({ change }: { change: ChangeSummary }) {
   return (
     <>
-      {change.reasons.map((h, i) => (
+      {hitGroups(change.reasons).map((g, i) => (
         <Fragment key={i}>
           {i > 0 ? ', ' : ''}
-          {ruleWord(h.rule)} {ruleValues(h) ? <strong>{ruleValues(h)}</strong> : null}
+          {g.words} {g.values ? <strong>{g.values}</strong> : null}
         </Fragment>
       ))}
     </>
