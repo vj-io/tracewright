@@ -209,6 +209,14 @@ const protectedTokens = (tokens: string[], terms: Set<string>) =>
 
 const sameList = (x: string[], y: string[]) => x.length === y.length && x.every((t, i) => t === y[i]);
 
+// "in valid" → "invalid", "a typical" → "atypical": joined to the next word, "in" and "a" become a
+// negating prefix, so that space carried meaning. Checked both ways, for a split as well as a join.
+const NEGATING_PARTS = new Set(['a', 'in']);
+const negatingJoin = (split: string[], joined: string[]) => {
+  const words = new Set(joined);
+  return split.some((t, i) => NEGATING_PARTS.has(t) && i + 1 < split.length && words.has(t + split[i + 1]));
+};
+
 // Too large to diff within the bounds: semantic, conservatively, with no before and after.
 const wholeTextChanged = (): { classification: Classification; reasons: RuleHit[] } => ({
   classification: 'semantic',
@@ -227,7 +235,11 @@ export function classify(
   const a = tokenize(before);
   const b = tokenize(after);
   const formatOnly =
-    sameList(a, b) || (a.join('') === b.join('') && sameList(protectedTokens(a, terms), protectedTokens(b, terms)));
+    sameList(a, b) ||
+    (a.join('') === b.join('') &&
+      sameList(protectedTokens(a, terms), protectedTokens(b, terms)) &&
+      !negatingJoin(a, b) &&
+      !negatingJoin(b, a));
   if (formatOnly) return { classification: 'editorial', reasons: [{ rule: 'FORMAT_ONLY' }] };
 
   const ops = diff(a, b);

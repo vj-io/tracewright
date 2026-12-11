@@ -1,5 +1,5 @@
 // Status: run locally
-// The six Rovo actions over the in-memory adapters, and the rule that they never reach Teamwork Graph.
+// The seven Rovo actions over the in-memory adapters, and the rule that they never reach Teamwork Graph.
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -15,6 +15,7 @@ import { db, drain, editDescription, jira, kv, queued, resetFakes } from './fake
 import * as actions from '../../src/actions';
 import { recompute } from '../../src/consumers/recompute';
 import { requestSeed } from '../../src/seed/seeder';
+import { recordRuns } from '../../src/webtrigger/benchIngest';
 
 type Act = (payload?: Record<string, unknown>, context?: any) => Promise<any>;
 const ACTIONS: [string, Act, Record<string, unknown>][] = [
@@ -24,6 +25,7 @@ const ACTIONS: [string, Act, Record<string, unknown>][] = [
   ['explain-trace', actions.actExplainTrace, { issueKey: 'VENT-8' }],
   ['plan-reverification', actions.actPlanReverification, { projectKey: 'VENT', fixVersion: '2.4.0' }],
   ['create-reverification-tasks', actions.actCreateReverifyTasks, { projectKey: 'VENT', fixVersion: '2.4.0' }],
+  ['check-proposed-edit', actions.actCheckProposedEdit, { issueKey: 'VENT-9', proposedSummary: 'REQ: Apnoea alarm indication and log' }],
 ];
 const asUser = (accountId: string) => ({ principal: { accountId } });
 
@@ -138,5 +140,78 @@ describe('summaries', () => {
     const again = await actions.actCreateReverifyTasks({ projectKey: 'VENT', fixVersion: '2.4.0' }, asUser('priya'));
     expect(again).toMatchObject({ created: [], skipped: 6, summary: 'Created no new tasks in VENT. 6 plan items already had a task.' });
     expect(db.audit.filter((a) => a.action === 'TASKS_CREATED').map((a) => [a.actor, a.detail.count])).toEqual([['priya', 6]]);
+  });
+});
+
+describe('check-proposed-edit', () => {
+  async function seeded() {
+    await requestSeed({ mode: 'new', accountId: 'priya' });
+    await drain({ recompute });
+  }
+  const vent8 = () => [...db.artifacts.values()].find((a) => a.issueKey === 'VENT-8')!;
+
+  it('names the links a semantic edit would leave unproven, and saves nothing', async () => {
+    await seeded();
+    const before = { revision: vent8().revision, text: vent8().contentText, changes: db.changes.size };
+    const proposed = before.text.split('\n')[1].replace('within 20 s', 'within 30 s');
+    const res: any = await actions.actCheckProposedEdit({ issueKey: 'VENT-8', proposedDescription: proposed }, asUser('priya'));
+    expect(res.classification).toBe('semantic');
+    expect(res.reasons).toEqual([{ rule: 'NUMBER', before: '20', after: '30' }]);
+    expect(res.revisionAfter).toBe(before.revision + 1);
+    expect(res.wouldBecomeSuspect).toHaveLength(6);
+    expect(res.summary).toMatch(/^The proposed edit to VENT-8 is a semantic change \(NUMBER "20" to "30"\)\. Saving it would raise VENT-8 to revision 2 and make 6 proven links suspect \(/);
+    expect(res.summary).toContain('VENT-15 verifies VENT-8');
+    expect(res.summary).toMatch(/Nothing was saved\.$/);
+    expect({ revision: vent8().revision, text: vent8().contentText, changes: db.changes.size }).toEqual(before);
+  });
+
+  it('calls a spelling fix editorial with no lost proof, and refuses an empty proposal', async () => {
+    await seeded();
+    const proposed = vent8().contentText.split('\n')[1].replace('alarm', 'alram');
+    const typo: any = await actions.actCheckProposedEdit({ issueKey: 'VENT-8', proposedDescription: proposed }, asUser('priya'));
+    expect(typo).toMatchObject({ classification: 'editorial', wouldBecomeSuspect: [] });
+    expect(typo.summary).toMatch(/^The proposed edit to VENT-8 is editorial .*keeps revision 1 and no link loses its proof\. Nothing was saved\.$/);
+    const empty = await actions.actCheckProposedEdit({ issueKey: 'VENT-8' }, asUser('priya'));
+    expect(empty).toMatchObject({ error: 'VALIDATION', summary: 'Give the proposed summary or description.' });
+  });
+
+  it('redacts links to items the caller cannot see', async () => {
+    await seeded();
+    jira.hidden.set('marco', new Set(['VENT-15']));
+    jira.currentUser = 'marco';
+    const proposed = vent8().contentText.split('\n')[1].replace('within 20 s', 'within 30 s');
+    const res: any = await actions.actCheckProposedEdit({ issueKey: 'VENT-8', proposedDescription: proposed }, asUser('marco'));
+    expect(res.hiddenCount).toBeGreaterThan(0);
+    expect(JSON.stringify(res)).not.toContain('VENT-15');
+    expect(res.wouldBecomeSuspect).toHaveLength(6);
+  });
+});
+
+describe('readiness while runs are processed', () => {
+  it('counts runs recompute has not stamped yet, and drops the count once they are', async () => {
+    await requestSeed({ mode: 'new', accountId: 'priya' });
+    await drain({ recompute });
+    const done: any = await actions.actGetReleaseReadiness({ projectKey: 'VENT' }, asUser('priya'));
+    expect(done.readiness.processingRuns).toBeUndefined();
+    const t1 = [...db.artifacts.values()].find((a) => a.issueKey === 'VENT-15')!;
+    await recordRuns([
+      {
+        projectId: t1.projectId,
+        testIssueId: t1.issueId,
+        testKey: 'VENT-15',
+        result: 'pass',
+        source: 'bench',
+        externalRunId: 'late-1',
+        reportUrl: null,
+        summary: 'A run that waits in the queue.',
+        runAt: '2026-12-19T05:00:00Z',
+        actorAccountId: null,
+      },
+    ]);
+    const waiting: any = await actions.actGetReleaseReadiness({ projectKey: 'VENT' }, asUser('priya'));
+    expect(waiting.readiness.processingRuns).toBe(1);
+    await drain({ recompute });
+    const after: any = await actions.actGetReleaseReadiness({ projectKey: 'VENT' }, asUser('priya'));
+    expect(after.readiness.processingRuns).toBeUndefined();
   });
 });

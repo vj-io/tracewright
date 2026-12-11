@@ -140,6 +140,7 @@ export function changeSummary(c: ChangeRecord, issueKey: string, names: Map<stri
       ? { escalated: { by: nameOf(names, c.escalatedBy ?? ''), reason: c.escalationReason ?? '', at: c.escalatedAt } }
       : {}),
     ...(impact ? { impact: { score: impact.score, suspectLinks: impact.suspectLinks, coneNodes: impact.coneNodes } } : {}),
+    text: { before: c.beforeText, after: c.afterText },
   };
 }
 

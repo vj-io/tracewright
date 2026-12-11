@@ -69,6 +69,22 @@ export function reasonsText(hits: RuleHit[]): string {
   return hitGroups(hits).map((g) => [g.words, g.values].filter(Boolean).join(' ')).join(', ');
 }
 
+/** Above this length the reasons read as a run of clipped quotes; a rewrite is counted instead. */
+export const MAX_REASONS_CHARS = 90;
+
+/** "rewritten in 2 places (word added ×2, modal verb, negation)" for a long rewrite, else undefined. */
+export function rewriteText(hits: RuleHit[]): string | undefined {
+  if (reasonsText(hits).length <= MAX_REASONS_CHARS) return undefined;
+  const counts = new Map<string, number>();
+  for (const h of hits) counts.set(ruleWord(h.rule), (counts.get(ruleWord(h.rule)) ?? 0) + 1);
+  const places = hitGroups(hits).length;
+  const what = [...counts].map(([w, n]) => (n > 1 ? `${w} ×${n}` : w)).join(', ');
+  return `rewritten in ${places === 1 ? 'one place' : `${places} places`} (${what})`;
+}
+
+/** The reasons for a one-line status: the counted form for a long rewrite. */
+export const shortReasons = (hits: RuleHit[]) => rewriteText(hits) ?? reasonsText(hits);
+
 export function refLabel(ref: ArtifactRef): string {
   return ref.redacted ? 'Hidden item' : ref.issueKey;
 }

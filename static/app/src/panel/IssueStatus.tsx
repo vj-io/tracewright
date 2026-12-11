@@ -6,7 +6,7 @@ import Spinner from '@atlaskit/spinner';
 import type { ChangeSummary, LinkState, PanelView } from '@shared/types';
 import { ResolverView } from '../components/states';
 import { Note, RelTime, SkeletonBar, StateLozenge, Term } from '../components/ui';
-import { reasonsText, ruleWord } from '../format';
+import { ruleWord, shortReasons } from '../format';
 import { usePanel } from './IssuePanel';
 
 const STATES: LinkState[] = ['proven', 'suspect', 'failed', 'unproven'];
@@ -38,7 +38,7 @@ export function IssueStatus({ issueKey }: { issueKey: string }) {
 /** "Semantic: number 20 → 30" or "Editorial: spelling", the words the panel's banner and notice use. */
 function ChangeLine({ change }: { change: ChangeSummary }) {
   const semantic = change.classification === 'semantic';
-  const what = semantic ? reasonsText(change.reasons) : change.reasons.map((h) => ruleWord(h.rule)).join(', ') || 'formatting only';
+  const what = semantic ? shortReasons(change.reasons) : change.reasons.map((h) => ruleWord(h.rule)).join(', ') || 'formatting only';
   return (
     <Text as="p" size="small">
       <Term term={change.classification}>{semantic ? 'Semantic' : 'Editorial'}</Term>

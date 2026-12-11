@@ -19,7 +19,7 @@ import { ConfirmModal } from '../components/ConfirmModal';
 import { EscalateModal } from '../components/EscalateModal';
 import { ResolverView } from '../components/states';
 import { ItemRef, KindLozenge, RelTime, SeverityText, SkeletonBar, StateLozenge, Term, TermHelp } from '../components/ui';
-import { exactTime, hitGroups, plural, ruleWord } from '../format';
+import { exactTime, hitGroups, plural, rewriteText, ruleWord } from '../format';
 import { useNow, useResolver } from '../hooks';
 
 export const POLL_MS = 5_000;
@@ -160,6 +160,9 @@ function ChangeBanner({
   onViewImpact: () => void;
   onOpenPlan: () => void;
 }) {
+  const [showEdit, setShowEdit] = useState(false);
+  const rewrite = rewriteText(change.reasons);
+  const clipped = !rewrite && hitGroups(change.reasons).at(-1)?.values.endsWith('…');
   return (
     <SectionMessage
       appearance="warning"
@@ -170,18 +173,53 @@ function ChangeBanner({
         <SectionMessageAction key="plan" onClick={onOpenPlan}>
           Open plan
         </SectionMessageAction>,
+        ...(change.text
+          ? [
+              <SectionMessageAction key="edit" onClick={() => setShowEdit((v) => !v)}>
+                {showEdit ? 'Hide the edit' : 'Show the edit'}
+              </SectionMessageAction>,
+            ]
+          : []),
       ]}
     >
-      <Inline space="space.075" alignBlock="start">
-        <Text as="p">
-          Semantic change <RelTime iso={change.at} />
-          {change.actor ? ` by ${change.actor}` : ''}: <Reasons change={change} />
-          {hitGroups(change.reasons).at(-1)?.values.endsWith('…') ? ' ' : '. '}
-          {plural(suspect, 'link')} suspect.
-        </Text>
-        <TermHelp terms={['semantic', 'suspect']} />
-      </Inline>
+      <Stack space="space.100">
+        <Inline space="space.075" alignBlock="start">
+          <Text as="p">
+            Semantic change <RelTime iso={change.at} />
+            {change.actor ? ` by ${change.actor}` : ''}: {rewrite ?? <Reasons change={change} />}
+            {clipped ? ' ' : '. '}
+            {plural(suspect, 'link')} suspect.
+          </Text>
+          <TermHelp terms={['semantic', 'suspect']} />
+        </Inline>
+        {showEdit && change.text ? <EditText before={change.text.before} after={change.text.after} /> : null}
+      </Stack>
     </SectionMessage>
+  );
+}
+
+/** The text before and after the edit, summary and description, as stored for the change. */
+function EditText({ before, after }: { before: string; after: string }) {
+  return (
+    <Stack space="space.075">
+      {(
+        [
+          ['Before', before],
+          ['After', after],
+        ] as const
+      ).map(([label, text]) => (
+        <Box key={label}>
+          <Text as="p" weight="bold" size="small">
+            {label}
+          </Text>
+          {text.split('\n').map((line, i) => (
+            <Text as="p" key={i} size="small">
+              {line}
+            </Text>
+          ))}
+        </Box>
+      ))}
+    </Stack>
   );
 }
 

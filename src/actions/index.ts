@@ -1,11 +1,11 @@
 // Status: run locally
-// The six Rovo actions (API spec 3). Each reads stored state, filters it as the calling user, never
+// The seven Rovo actions (API spec 3). Each reads stored state, filters it as the calling user, never
 // calls Teamwork Graph (ER-04) and answers { summary, ...data, computedAt, hiddenCount } without throwing.
 // Inputs arrive as payload.<input>; payload.context carries the product context (docs/spikes.md).
-import { getSchemaVersion } from '../adapters/kvs';
+import { getSchemaVersion, getSettings } from '../adapters/kvs';
 import * as sql from '../adapters/sql';
 import type { RuleHit } from '../shared/types';
-import { buildCone, latestSemanticChange } from '../engine';
+import { buildCone, buildContent, classify, latestSemanticChange } from '../engine';
 import { AppError } from '../lib/envelope';
 import { engineArtifact, engineChange, engineLink, loadProjectGraph } from '../lib/ledger';
 import { createReverificationTasks, jiraProject, loadRelease, planView, readinessView } from '../lib/release';
@@ -17,7 +17,15 @@ type ActionPayload = Record<string, unknown> & {
   context?: { accountId?: string; siteUrl?: string; jira?: { issueKey?: string; projectKey?: string } };
 };
 type ActionContext = { principal?: { accountId?: string } } | undefined;
-type Input = { issueKey?: string; projectKey?: string; fixVersion?: string; accountId?: string; siteUrl?: string };
+type Input = {
+  issueKey?: string;
+  projectKey?: string;
+  fixVersion?: string;
+  proposedSummary?: string;
+  proposedDescription?: string;
+  accountId?: string;
+  siteUrl?: string;
+};
 type Answer = { summary: string; hiddenCount?: number } & Record<string, unknown>;
 
 const str = (v: unknown) => (typeof v === 'string' && v.trim() !== '' ? v.trim() : undefined);
@@ -30,6 +38,8 @@ function readInput(payload: ActionPayload | undefined, context: ActionContext): 
     // A key like VENT-8 names its project, so an agent may give the issue alone.
     projectKey: str(p.projectKey) ?? str(p.context?.jira?.projectKey) ?? issueKey?.replace(/-\d+$/, ''),
     fixVersion: str(p.fixVersion),
+    proposedSummary: str(p.proposedSummary),
+    proposedDescription: str(p.proposedDescription),
     accountId: str(p.context?.accountId) ?? str(context?.principal?.accountId),
     siteUrl: str(p.context?.siteUrl),
   };
@@ -93,7 +103,7 @@ async function browsable(projectKey: string) {
   return project;
 }
 
-// ---------- the six actions ----------
+// ---------- the seven actions ----------
 
 export const actGetImpactCone = action(async (input) => {
   const issueKey = required(input.issueKey, 'issue key');
@@ -241,4 +251,58 @@ export const actCreateReverifyTasks = action(async (input) => {
     ...(deferred ? [`${deferred} more ${deferred === 1 ? 'item waits' : 'items wait'} for the next call (at most 25 per call).`] : []),
   ];
   return { summary: sentences.join(' '), created, skipped };
+});
+
+/**
+ * What an edit would do before anyone makes it: the classifier's verdict on the proposed text and, for a
+ * semantic edit, the links that would lose their proof and the items the change would reach. Reads only;
+ * nothing is saved, and the real edit is still classified and recorded when it happens.
+ */
+export const actCheckProposedEdit = action(async (input) => {
+  const issueKey = required(input.issueKey, 'issue key');
+  if (!input.proposedSummary && !input.proposedDescription) throw new AppError('VALIDATION', 'Give the proposed summary or description.');
+  const item = await trackedItem(issueKey);
+  const graph = await loadProjectGraph(item.projectId);
+  const viewer = await viewerFor(graph.artifacts, await siteUrl(input.siteUrl));
+  if (!viewer.canSee(item.issueId)) throw new AppError('NOT_FOUND', `${issueKey} was not found.`);
+  const cut = item.contentText.indexOf('\n');
+  const proposed = buildContent(input.proposedSummary ?? item.contentText.slice(0, cut), input.proposedDescription ?? item.contentText.slice(cut + 1));
+  const settings = await getSettings();
+  const { classification, reasons } = classify(item.contentText, proposed, { protectedTerms: settings.protectedTerms[item.projectKey] ?? [] });
+  const why = reasons.length ? ` (${reasons.map(reasonText).join('; ')})` : '';
+  if (classification !== 'semantic') {
+    return {
+      summary: reasons.length
+        ? `The proposed edit to ${issueKey} is editorial${why}: it keeps revision ${item.revision} and no link loses its proof. Nothing was saved.`
+        : `The proposed text of ${issueKey} is the same as the current text after normalising, so the edit changes nothing. Nothing was saved.`,
+      classification,
+      reasons,
+      wouldBecomeSuspect: [],
+      reach: [],
+    };
+  }
+  // A semantic edit raises the revision, so every link on the item that is proven now becomes suspect.
+  const touches = (l: { fromIssueId: string; toIssueId: string }) => l.fromIssueId === item.issueId || l.toIssueId === item.issueId;
+  const lost = graph.links.filter((l) => touches(l) && graph.states.get(l.linkId) === 'proven');
+  const states = new Map(graph.states);
+  for (const l of lost) states.set(l.linkId, 'suspect');
+  const cone = buildCone(item.issueId, graph.artifacts.map(engineArtifact), graph.links.map(engineLink), states, graph.effSev);
+  const wouldBecomeSuspect = lost.map((l) => ({ from: viewer.ref(l.fromIssueId), type: l.linkType, to: viewer.ref(l.toIssueId) }));
+  const reach = cone.nodes.map((n) => ({ item: viewer.ref(n.id), ring: n.ring, direction: n.direction }));
+  const keyOf = (r: (typeof wouldBecomeSuspect)[number]['from']) => (r.redacted ? undefined : r.issueKey);
+  const named = wouldBecomeSuspect.flatMap((l) => (keyOf(l.from) && keyOf(l.to) ? [`${keyOf(l.from)} ${l.type} ${keyOf(l.to)}`] : []));
+  return {
+    summary:
+      `The proposed edit to ${issueKey} is a semantic change${why}. Saving it would raise ${issueKey} to revision ${item.revision + 1} ` +
+      `and make ${count(lost.length, 'proven link')} suspect${named.length ? ` (${named.join(', ')})` : ''}, reaching ${count(reach.length, 'item')} ` +
+      `with impact score ${cone.score}. Each link then needs a passing run that covers revision ${item.revision + 1}, or a confirmation by ` +
+      `someone other than the person who makes the edit. Nothing was saved.`,
+    classification,
+    reasons,
+    revisionAfter: item.revision + 1,
+    wouldBecomeSuspect,
+    reach,
+    score: cone.score,
+    hiddenCount: viewer.hiddenCount,
+  };
 });

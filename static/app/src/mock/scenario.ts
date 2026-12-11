@@ -250,6 +250,10 @@ export function changes(q: Query, st: MockState): ChangeSummary[] {
       actor: PEOPLE.marco.displayName,
       at: at(q, 2),
       impact: { score: 72.9, suspectLinks: 6, coneNodes: 9 },
+      text: {
+        before: 'REQ: Apnoea alarm delay\nThe ventilator shall raise a high-priority apnoea alarm within 20 s of the last detected breath.',
+        after: 'REQ: Apnoea alarm delay\nThe ventilator shall raise a high-priority apnoea alarm within 30 s of the last detected breath.',
+      },
     });
   }
   if (q.step >= 1) {

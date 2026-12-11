@@ -122,3 +122,17 @@ describe('panel content', () => {
     expect(screen.getByRole('button', { name: 'Escalate to semantic' })).toBeTruthy();
   });
 });
+
+describe('change banner', () => {
+  it('shows the text before and after the edit on request', async () => {
+    mockUrl('module=tw-proof-panel&issue=VENT-8&step=2');
+    panel();
+    const toggle = await screen.findByRole('button', { name: 'Show the edit' });
+    expect(screen.queryByText(/within 30 s of the last detected breath/)).toBeNull();
+    await userEvent.click(toggle);
+    expect(screen.getByText(/within 20 s of the last detected breath/)).toBeTruthy();
+    expect(screen.getByText(/within 30 s of the last detected breath/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Hide the edit' }));
+    expect(screen.queryByText(/within 30 s of the last detected breath/)).toBeNull();
+  });
+});

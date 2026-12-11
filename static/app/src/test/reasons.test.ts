@@ -2,7 +2,7 @@
 // Rule hits as text. The REWRITE hits are the ones the live development site recorded when Jira's
 // "Improve description" turned VENT-9 into a Summary / Context / Acceptance criteria template.
 import { describe, expect, it } from 'vitest';
-import { clip, hitGroups, reasonsText } from '../format';
+import { clip, hitGroups, reasonsText, rewriteText, shortReasons } from '../format';
 
 const ADDED =
   'context no additional background information was provided acceptance criteria the apnoea alarm shall be audible the apnoea alarm shall be visual other information n a';
@@ -43,5 +43,13 @@ describe('rule hits as text', () => {
 
   it('says what a word removal took out without saying removed twice', () => {
     expect(reasonsText([{ rule: 'WORD_REMOVED', before: 'not' }])).toBe('word removed not');
+  });
+
+  it('counts a long rewrite instead of quoting it, and leaves a short change as it is', () => {
+    expect(rewriteText(REWRITE)).toBe('rewritten in 2 places (word added, modal verb, negation, direction word)');
+    expect(shortReasons(REWRITE)).toBe(rewriteText(REWRITE));
+    const number = [{ rule: 'NUMBER', before: '20', after: '30' }];
+    expect(rewriteText(number)).toBeUndefined();
+    expect(shortReasons(number)).toBe('number 20 → 30');
   });
 });

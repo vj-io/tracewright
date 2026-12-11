@@ -123,13 +123,17 @@ modules:
         says items are hidden, tell the user that some items are hidden by their
         permissions. Never claim that a requirement, release or product meets a
         regulation or a standard, or that it is safe. Report what is proven,
-        suspect, failed or unproven, and what would re-prove it. Before calling
+        suspect, failed or unproven, and what would re-prove it. When the user
+        is about to change a requirement, hazard, risk control or test, call
+        check-proposed-edit with the proposed text first and say which links
+        the edit would leave unproven. Before calling
         create-reverification-tasks, list the tasks you will create and ask the
         user to confirm.
       conversationStarters:
         - What did the last change to VENT-8 leave unproven?
         - Is release 2.4.0 of VENT ready?
         - Plan the re-verification for VENT-8.
+        - What would changing VENT-8 to 30 seconds leave unproven?
       actions:
         - get-impact-cone
         - list-open-proof
@@ -137,6 +141,7 @@ modules:
         - explain-trace
         - plan-reverification
         - create-reverification-tasks
+        - check-proposed-edit
 
   rovo:mcp:
     - key: tw-mcp
@@ -147,6 +152,7 @@ modules:
         - get-release-readiness
         - explain-trace
         - plan-reverification
+        - check-proposed-edit
 
   action:
     - key: get-impact-cone
@@ -253,6 +259,30 @@ modules:
           type: string
           required: false
           description: Limit the tasks to the latest change on this item
+    - key: check-proposed-edit
+      name: Check proposed edit
+      function: actCheckProposedEdit
+      actionVerb: GET
+      description: Before an edit is made, says whether proposed new text for a
+        traced item is editorial or semantic, which rules fired, and which links
+        would lose their proof. Saves nothing.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: Jira key of the requirement, hazard, risk control or test
+            to be edited, for example VENT-8
+        proposedSummary:
+          title: Proposed summary
+          type: string
+          required: false
+          description: The new summary, if it changes
+        proposedDescription:
+          title: Proposed description
+          type: string
+          required: false
+          description: The new description as plain text, if it changes
 
   function:
     - key: resolver
@@ -288,6 +318,8 @@ modules:
       handler: index.actPlanReverification
     - key: actCreateReverifyTasks
       handler: index.actCreateReverifyTasks
+    - key: actCheckProposedEdit
+      handler: index.actCheckProposedEdit
 
 resources:
   - key: tw-ui

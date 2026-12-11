@@ -85,6 +85,12 @@ export async function readinessView(rel: Release, site: string, project: JiraPro
     return { ...linkView(l, viewer, ctx), ...(owner ? { owner: { accountId: owner, displayName: nameOf(ctx.names, owner) } } : {}) };
   });
   const gaps = rel.result.gaps.map((g) => ({ rule: g.rule, item: viewer.ref(g.artifactId) }));
+  // A run is processed once recompute has stamped its test's revision into covers.
+  // ponytail: reads every run of the project's tests; move to a count query if projects reach thousands of runs.
+  const tests = rel.graph.artifacts.filter((a) => a.kind === 'test' && a.projectId === rel.projectId).map((a) => a.issueId);
+  const processingRuns = (await sql.listEvidenceForTests(tests)).filter(
+    (e) => e.kind === 'run' && e.testIssueId !== null && !Object.hasOwn(e.covers, e.testIssueId),
+  ).length;
   return {
     projectKey: rel.projectKey,
     ...(rel.fixVersion ? { fixVersion: rel.fixVersion } : {}),
@@ -94,6 +100,7 @@ export async function readinessView(rel: Release, site: string, project: JiraPro
     blockers,
     gaps,
     hiddenCount: viewer.hiddenCount,
+    ...(processingRuns ? { processingRuns } : {}),
     computedAt: toIso(new Date()),
   };
 }

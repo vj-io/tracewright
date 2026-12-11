@@ -69,6 +69,15 @@ function Blockers({ data }: { data: Readiness }) {
   const open = data.blockers.length + data.gaps.length;
   return (
     <Stack space="space.150">
+      {data.processingRuns ? (
+        <SectionMessage appearance="information">
+          <Text as="p">
+            {`${plural(data.processingRuns, 'bench run')} still being processed. The figures change as ${
+              data.processingRuns === 1 ? 'it finishes' : 'they finish'
+            }; reload in a minute.`}
+          </Text>
+        </SectionMessage>
+      ) : null}
       <Inline space="space.100" alignBlock="baseline">
         <Heading size="small" as="h2">
           Blockers

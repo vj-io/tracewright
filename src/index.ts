@@ -16,4 +16,5 @@ export {
   actExplainTrace,
   actPlanReverification,
   actCreateReverifyTasks,
+  actCheckProposedEdit,
 } from './actions';

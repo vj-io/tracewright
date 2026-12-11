@@ -70,7 +70,8 @@
     "actGetReleaseReadiness",
     "actExplainTrace",
     "actPlanReverification",
-    "actCreateReverifyTasks"
+    "actCreateReverifyTasks",
+    "actCheckProposedEdit"
   ],
   "actions": [
     "get-impact-cone",
@@ -78,14 +79,16 @@
     "get-release-readiness",
     "explain-trace",
     "plan-reverification",
-    "create-reverification-tasks"
+    "create-reverification-tasks",
+    "check-proposed-edit"
   ],
   "mcpTools": [
     "get-impact-cone",
     "list-open-proof",
     "get-release-readiness",
     "explain-trace",
-    "plan-reverification"
+    "plan-reverification",
+    "check-proposed-edit"
   ],
   "resolvers": [
     "getPanel",

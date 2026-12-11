@@ -71,6 +71,8 @@ export type ChangeSummary = {
   at: string;
   escalated?: { by: string; reason: string; at: string };
   impact?: { score: number; suspectLinks: number; coneNodes: number };
+  /** Summary, newline, description: the normalised text before and after the edit. */
+  text?: { before: string; after: string };
 };
 
 export type ConeNode = { ref: ArtifactRef; ring: number; direction: 'up' | 'down' };
@@ -106,6 +108,8 @@ export type Readiness = {
   blockers: LinkView[];
   gaps: { rule: GapRule; item: ArtifactRef }[];
   hiddenCount: number;
+  /** Runs of the project's tests that recompute has not processed yet; the figures move as they finish. */
+  processingRuns?: number;
   computedAt: string;
 };
 

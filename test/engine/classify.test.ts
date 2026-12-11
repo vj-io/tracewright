@@ -208,3 +208,16 @@ describe('bounds (spec 12)', () => {
     expect(classify('alarn x '.repeat(50), 'alarm x '.repeat(50)).classification).toBe('editorial');
   });
 });
+
+describe('a space that carried meaning', () => {
+  it('reads "in" or "a" joined to the next word as a change, and other joins as format', () => {
+    expect(classify('The value is in valid range.', 'The value is invalid range.')).toEqual({
+      classification: 'semantic',
+      reasons: [{ rule: 'WORD_CHANGED', before: 'in valid', after: 'invalid' }],
+    });
+    expect(classify('The alarm is inactive.', 'The alarm is in active.').classification).toBe('semantic');
+    expect(classify('a typical breath', 'atypical breath').classification).toBe('semantic');
+    expect(classify('log in screen', 'login screen')).toEqual({ classification: 'editorial', reasons: [{ rule: 'FORMAT_ONLY' }] });
+    expect(classify('non critical alarm', 'noncritical alarm')).toEqual({ classification: 'editorial', reasons: [{ rule: 'FORMAT_ONLY' }] });
+  });
+});
