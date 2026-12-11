@@ -9,8 +9,10 @@ import { Inline, Stack, Text } from '@atlaskit/primitives';
 import type { ChangeSummary } from '@shared/types';
 import { ConeView } from '../cone/ConeView';
 import { EscalateModal } from '../components/EscalateModal';
+import { ExportCsvButton } from '../components/ExportCsv';
 import { ResolverView } from '../components/states';
 import { ClassificationLozenge, IssueKey, RelTime, TermHelp } from '../components/ui';
+import { changesCsv, csvFileName } from '../csv';
 import { reasonsText } from '../format';
 import { useResolver } from '../hooks';
 
@@ -28,7 +30,13 @@ export function ChangesTab({ projectKey, fixVersion }: { projectKey: string; fix
             description="Edit a requirement, hazard, control or test. Each change appears here with its classification and what it reaches."
           />
         ) : (
-          <>
+          <Stack space="space.150">
+            <Inline alignInline="end">
+              <ExportCsvButton
+                what="changes"
+                load={async () => ({ ok: true, data: { filename: csvFileName(projectKey, 'changes'), csv: changesCsv(list) } })}
+              />
+            </Inline>
             <DynamicTable
               head={{
                 cells: [
@@ -115,7 +123,7 @@ export function ChangesTab({ projectKey, fixVersion }: { projectKey: string; fix
             />
             {escalating ? <EscalateModal change={escalating} onClose={() => setEscalating(null)} onDone={r.refresh} /> : null}
             {viewing ? <ConeModal change={viewing} onClose={() => setViewing(null)} /> : null}
-          </>
+          </Stack>
         )
       }
     </ResolverView>
