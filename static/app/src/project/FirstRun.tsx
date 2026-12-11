@@ -7,6 +7,7 @@ import SectionMessage from '@atlaskit/section-message';
 import { Stack, Text } from '@atlaskit/primitives';
 import { call, openSetupPage } from '../api';
 import { ConfirmModal } from '../components/ConfirmModal';
+import { SetupLink } from '../setup/SetupLink';
 
 export function FirstRun({ projectKey }: { projectKey: string }) {
   const [confirming, setConfirming] = useState(false);
@@ -23,6 +24,7 @@ export function FirstRun({ projectKey }: { projectKey: string }) {
           </Button>
         }
         secondaryAction={<Button onClick={() => setConfirming(true)}>Re-index project</Button>}
+        tertiaryAction={<SetupLink />}
       />
       {queued ? (
         <SectionMessage appearance="success">

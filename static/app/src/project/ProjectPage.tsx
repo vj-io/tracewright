@@ -7,6 +7,7 @@ import { Box, Inline, Stack, Text, xcss } from '@atlaskit/primitives';
 import Select from '@atlaskit/select';
 import Tabs, { Tab, TabList, TabPanel } from '@atlaskit/tabs';
 import { useResolver } from '../hooks';
+import { SetupLink } from '../setup/SetupLink';
 import { AuditTab } from './AuditTab';
 import { ChangesTab } from './ChangesTab';
 import { PlanTab } from './PlanTab';
@@ -65,16 +66,19 @@ export function ProjectPage({ projectKey }: { projectKey: string }) {
             </Heading>
             <Text color="color.text.subtle">{`Change impact and proof for ${projectKey}`}</Text>
           </Stack>
-          <Box xcss={pickerStyle}>
-            <Select<Option>
-              inputId="tw-version"
-              aria-label="Fix version"
-              options={options}
-              value={version}
-              onChange={(v) => setVersion(v ?? ALL)}
-              isSearchable={false}
-            />
-          </Box>
+          <Inline space="space.300" alignBlock="end" shouldWrap>
+            <SetupLink />
+            <Box xcss={pickerStyle}>
+              <Select<Option>
+                inputId="tw-version"
+                aria-label="Fix version"
+                options={options}
+                value={version}
+                onChange={(v) => setVersion(v ?? ALL)}
+                isSearchable={false}
+              />
+            </Box>
+          </Inline>
         </Inline>
         <Tabs id="tw-project-tabs" selected={tab} onChange={setTab}>
           <TabList>
