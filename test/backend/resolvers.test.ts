@@ -309,7 +309,9 @@ describe('setup resolvers', () => {
     const waiting = (await call('getSetup')).data.seed;
     expect(waiting.runsProcessing).toBeGreaterThan(0);
     await drain({ recompute });
-    expect((await call('getSetup')).data.seed.runsProcessing).toBeUndefined();
+    const done = (await call('getSetup')).data;
+    expect(done.seed.runsProcessing).toBeUndefined();
+    expect(done.health.lastRecomputeAt).toEqual(expect.any(String));
   });
 
   it('getSetup shows the seed, the job and the bench', async () => {

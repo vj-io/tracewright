@@ -9,6 +9,7 @@ export const KVS_KEYS = {
   graphConnection: 'graph:connection',
   benchTokenHash: 'bench:tokenHash',
   seedStatus: 'seed:status',
+  lastRecompute: 'recompute:last',
   teams: (projectId: string) => `twg:teams:${projectId}`,
   pending: (issueId: string) => `pending:${issueId}`,
 } as const;
@@ -66,6 +67,14 @@ export async function getPending(issueId: string): Promise<string | undefined> {
 
 export async function clearPending(issueId: string): Promise<void> {
   await kvs.delete(KVS_KEYS.pending(issueId));
+}
+
+export async function getLastRecompute(): Promise<string | undefined> {
+  return kvs.get<string>(KVS_KEYS.lastRecompute);
+}
+
+export async function setLastRecompute(atIso: string): Promise<void> {
+  await kvs.set(KVS_KEYS.lastRecompute, atIso);
 }
 
 export async function getBenchTokenHash(): Promise<string | undefined> {

@@ -4,6 +4,7 @@ import { getAppContext, webTrigger } from '@forge/api';
 import { userJira } from '../adapters/jira';
 import {
   getBenchTokenHash,
+  getLastRecompute,
   getGraphConnection,
   getSchemaVersion,
   getSeedStatus,
@@ -91,7 +92,7 @@ export const setupResolvers: Pick<
 > = {
   async getSetup() {
     await requireAdmin();
-    const [schemaVersion, settings, seed, connection, tokenHash, published, url] = await Promise.all([
+    const [schemaVersion, settings, seed, connection, tokenHash, published, url, lastRecomputeAt] = await Promise.all([
       getSchemaVersion(),
       getSettings(),
       getSeedStatus(),
@@ -99,6 +100,7 @@ export const setupResolvers: Pick<
       getBenchTokenHash(),
       sql.countEvidenceByGraphStatus(),
       webTrigger.getUrl(BENCH_TRIGGER),
+      getLastRecompute(),
     ]);
     const read = seed?.projectId ? ((await getTeamCache(seed.projectId, new Date()))?.context ?? null) : null;
     const runsProcessing = seed?.job.state === 'done' ? await unprocessedRuns(await sql.listArtifacts(seed.projectId)) : 0;
@@ -123,7 +125,7 @@ export const setupResolvers: Pick<
         connection: connection ? { connected: true, connectedAt: connection.connectedAt } : { connected: false },
         published,
       },
-      health: { appVersion: appVersion() },
+      health: { ...(lastRecomputeAt ? { lastRecomputeAt } : {}), appVersion: appVersion() },
     };
   },
 

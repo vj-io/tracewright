@@ -5,7 +5,7 @@
 import * as sql from '../adapters/sql';
 import type { ArtifactRecord, ChangeRecord, LinkRecord } from '../adapters/sql';
 import { consumerJira, ISSUE_FIELDS, JiraError, JiraRateLimitError, textToAdf, type JiraIssue } from '../adapters/jira';
-import { clearPending, getSettings, getTeamCache } from '../adapters/kvs';
+import { clearPending, getSettings, getTeamCache, setLastRecompute } from '../adapters/kvs';
 import { pushGraphSync, pushRecompute, retryLater, type RecomputeEvent } from '../adapters/queue';
 import {
   buildCone,
@@ -36,18 +36,25 @@ export async function recompute(event: { body?: unknown }) {
   try {
     switch (body?.type) {
       case 'issue':
-        return void (await syncIssue(body.issueId, { actor: body.actorAccountId }));
+        await syncIssue(body.issueId, { actor: body.actorAccountId });
+        break;
       case 'link':
-        return void (await syncLink(body));
+        await syncLink(body);
+        break;
       case 'evidence':
-        return void (await processEvidence(body.evidenceId));
+        await processEvidence(body.evidenceId);
+        break;
       case 'resync':
-        return void (await resyncPage(body.projectId, body.nextPageToken));
+        await resyncPage(body.projectId, body.nextPageToken);
+        break;
       case 'seed':
-        return void (await runSeed(body.jobId));
+        await runSeed(body.jobId);
+        break;
       default:
-        console.warn('Ignored a recompute event of unknown type');
+        return void console.warn('Ignored a recompute event of unknown type');
     }
+    // Read by the Setup page's Health card.
+    await setLastRecompute(nowIso());
   } catch (error) {
     // Jira 429 or 5xx: hand the event back to the queue with the delay (architecture 8).
     if (error instanceof JiraRateLimitError) return retryLater(error.retryAfterSeconds);
