@@ -71,6 +71,7 @@ describe('every action', () => {
       seen.add(file);
       const source = readFileSync(file, 'utf8');
       for (const [, spec] of source.matchAll(/from '(\.[^']+)'/g)) {
+        if (spec.endsWith('.json')) continue; // data (the engine's word list) imports nothing
         const target = new URL(spec.endsWith('.ts') ? spec : `${spec}.ts`, `file://${file}`);
         let path = target.pathname;
         try {

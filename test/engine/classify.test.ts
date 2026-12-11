@@ -67,8 +67,28 @@ describe('rules (spec 4.3)', () => {
     expect(classify('shall not be adjsutable', 'shall not be adjustable').classification).toBe('editorial');
   });
 
-  it('needs both words to be at least 6 letters for SPELLING', () => {
-    expect(classify('raise the alarm', 'raise the alarn').reasons[0]?.rule).toBe('WORD_CHANGED');
+  // A typo of a real word is SPELLING at any length; two real words are a change of meaning;
+  // two words the English list does not know (jargon, codes) are SPELLING only at 6+ letters.
+  it.each([
+    ['raise teh alarm', 'raise the alarm', 'editorial', 'SPELLING'],
+    ['raise the alarn', 'raise the alarm', 'editorial', 'SPELLING'],
+    ['recieve the reading', 'receive the reading', 'editorial', 'SPELLING'],
+    ['The clinician may prescribe a bolus.', 'The clinician may proscribe a bolus.', 'semantic', 'WORD_CHANGED'],
+    ['select the mode form the menu', 'select the mode from the menu', 'semantic', 'WORD_CHANGED'],
+    ['The sensor raise an alarm.', 'The sensor raises an alarm.', 'semantic', 'WORD_CHANGED'],
+    ['raise the alarm', 'raise the alarms', 'semantic', 'WORD_CHANGED'],
+    ['alarm within 20 s', 'alarm within 30 s', 'semantic', 'NUMBER'],
+    ['It shall alarm.', 'It should alarm.', 'semantic', 'MODAL'],
+    ['send the pneumod frame', 'send the pneumad frame', 'editorial', 'SPELLING'],
+    ['send the vxq frame', 'send the vxr frame', 'semantic', 'WORD_CHANGED'],
+  ])('%s → %s: %s (%s)', (before, after, classification, rule) => {
+    const r = classify(before, after);
+    expect(r.classification).toBe(classification);
+    expect(r.reasons.map((h) => h.rule)).toEqual([rule]);
+  });
+
+  it('a typo needs 2 or more letters on both sides', () => {
+    expect(classify('press x to start', 'press xy to start').reasons[0]?.rule).toBe('WORD_CHANGED');
   });
 
   it('needs both words to be alphabetic for SPELLING', () => {
@@ -136,13 +156,12 @@ describe('conservative choices beyond the spec (rule 11: when unsure, semantic)'
 });
 
 describe('project protected terms (bonus B3)', () => {
-  it('turn the L1 spelling fix into a semantic WORD_CHANGED', () => {
-    const r = classify('The clinician may prescribe a bolus.', 'The clinician may proscribe a bolus.', {
-      protectedTerms: ['Prescribe'],
-    });
+  it('turn a would-be spelling fix into a semantic WORD_CHANGED', () => {
+    expect(classify('Run the Ventrax self-test.', 'Run the Ventrix self-test.').classification).toBe('editorial');
+    const r = classify('Run the Ventrax self-test.', 'Run the Ventrix self-test.', { protectedTerms: ['Ventrax'] });
     expect(r).toEqual({
       classification: 'semantic',
-      reasons: [{ rule: 'WORD_CHANGED', before: 'prescribe', after: 'proscribe' }],
+      reasons: [{ rule: 'WORD_CHANGED', before: 'ventrax', after: 'ventrix' }],
     });
   });
 

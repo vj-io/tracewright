@@ -1,8 +1,10 @@
 // Status: run locally
 // Engine spec section 4: change classification. A whitelist: an edit is editorial only when
-// every difference is a format change or a spelling fix; anything else is semantic.
+// every difference is a format change or a spelling fix (a typo, see isSpellingPair); anything
+// else is semantic.
 import { normalizeText } from './normalize';
 import type { Classification, RuleHit } from './types';
+import WORDS from './words.json';
 
 /** Content longer than this is classified semantic without a diff (spec 12). */
 export const MAX_DIFF_CHARS = 20000;
@@ -116,9 +118,21 @@ function editDistance(x: string, y: string): number {
   return d[s.length][t.length];
 }
 
+// English words with their inflections, from scripts/word-list.mjs. The set is built on first use.
+let english: Set<string> | undefined;
+const isWord = (word: string) => (english ??= new Set(WORDS.split(' '))).has(word);
+
 const ALPHA_RE = /^\p{L}+$/u;
-const isSpellingPair = (x: string, y: string) =>
-  ALPHA_RE.test(x) && ALPHA_RE.test(y) && [...x].length >= 6 && [...y].length >= 6 && editDistance(x, y) === 1;
+// One word swapped for another one edit away. A real word and a non-word is a typo ("teh" → "the"),
+// at any length of 2 or more letters. Two real words are a change of meaning ("prescribe" →
+// "proscribe", "alarm" → "alarms"). Two words the list does not know (codes, jargon) count as a
+// typo only when both have 6 or more letters.
+function isSpellingPair(x: string, y: string): boolean {
+  if (!ALPHA_RE.test(x) || !ALPHA_RE.test(y) || editDistance(x, y) !== 1) return false;
+  const shortest = Math.min([...x].length, [...y].length);
+  const real = Number(isWord(x)) + Number(isWord(y));
+  return real === 1 ? shortest >= 2 : real === 0 && shortest >= 6;
+}
 
 function hit(rule: string, op: Op): RuleHit {
   const h: RuleHit = { rule };
