@@ -69,7 +69,8 @@ Everything below is in `manifest.yml` at the commit this README describes.
 | Module | Key | Job |
 |---|---|---|
 | `jira:issuePanel` | `tw-proof-panel` | Panel on an issue: links, banner, cone, confirm |
-| `jira:projectPage` | `tw-release-page` | Readiness, Changes, Plan and Audit tabs |
+| `jira:issueContext` | `tw-issue-status` | Status in the issue sidebar: link states and the latest change, on every issue |
+| `jira:projectPage` | `tw-release-page` | Readiness, Changes, Plan and Audit tabs; CSV export of the trace matrix, changes and audit log |
 | `jira:adminPage` | `tw-setup-page` | Demo data, trace model, evidence bench, Teamwork Graph, health |
 | `trigger` | `tw-issue-events` | Issue created, updated, deleted; issue link created, deleted |
 | `trigger` | `tw-lifecycle` | App installed and upgraded: start the schema migration |
@@ -88,7 +89,7 @@ Flow. A Jira event marks the issue pending and queues a recompute. The consumer 
 
 **Teamwork Graph, write.** After an admin connects "Tracewright Evidence" in Atlassian Administration and turns publishing on for a project, each verification run is published through `graph.setObjects` as an `atlassian:document` associated with the Jira keys of the test and the items it covers. Only keys, result and the run summary are published, never requirement text. The document is visible to the Atlassian workspace.
 
-**Rovo agent and MCP.** The manifest ships `rovo:agent` `tw-assessor` with six actions and `rovo:mcp` `tw-mcp` with five tools. The app-level `app.rovo` block is not in the manifest: the schema in `@forge/cli` 16.1.0 rejects it (`docs/spikes.md`, F1), so it is a comment in `manifest.yml` to restore when the CLI accepts it. Whether Atlassian accepts the deployment with the agent and MCP modules and without that block is a live-site check: pending the first live deploy. The actions never call Teamwork Graph and never call a language model.
+**Rovo agent and MCP.** The manifest ships `rovo:agent` `tw-assessor` with six actions and `rovo:mcp` `tw-mcp` with five tools. `skills/tracewright/SKILL.md` is an agent skill for third-party agents (Claude Code and others) that tells them to check the trace before changing a requirement and how to use the five tools. The app-level `app.rovo` block is not in the manifest: the schema in `@forge/cli` 16.1.0 rejects it (`docs/spikes.md`, F1), so it is a comment in `manifest.yml` to restore when the CLI accepts it. Whether Atlassian accepts the deployment with the agent and MCP modules and without that block is a live-site check: pending the first live deploy. The actions never call Teamwork Graph and never call a language model.
 
 ## Install (judges)
 
@@ -118,8 +119,8 @@ Open `http://127.0.0.1:5173/` with URL parameters: `module` (`tw-proof-panel`, `
 
 | Command | Result at this commit |
 |---|---|
-| `npm test` | 337 tests in 27 files: 173 rule engine tests in 10 files, plus adapters, resolvers, consumers, actions, web trigger, seeder and scenario |
-| `npm --prefix static/app test` | 133 tests in 11 files (jsdom, mock bridge) |
+| `npm test` | 338 tests in 27 files: 173 rule engine tests in 10 files, plus adapters, resolvers, consumers, actions, web trigger, seeder and scenario |
+| `npm --prefix static/app test` | 191 tests in 14 files (jsdom, mock bridge) |
 | `npm run audit:claims`, `audit:names`, `audit:append-only` | Source checks: no claim words, canonical names, append-only audit |
 
 `test/backend/scenario.e2e.test.ts` runs the reference scenario in memory with fakes at the adapter boundary and the real seeder, consumers and resolvers: seed 95%, typo fix 95%, 20 s to 30 s 70%, bench runs 75%, a failing test fixed 83%, three confirmations by a second person 95%, one impact record comment in all. Fakes prove the code agrees with itself. The checks that need a real site are listed in `docs/spikes.md` under "Needs a live site to confirm".
