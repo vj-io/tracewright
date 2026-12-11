@@ -13,11 +13,11 @@ import Heading from '@atlaskit/heading';
 import { Box, Inline, Stack, Text, xcss } from '@atlaskit/primitives';
 import { token } from '@atlaskit/tokens';
 import Tooltip from '@atlaskit/tooltip';
-import type { ArtifactRef, Classification, Kind, LinkState, Severity } from '@shared/types';
+import type { ArtifactRef, ChangeRisk, Classification, Kind, LinkState, Severity } from '@shared/types';
 import { openIssue } from '../api';
 import { KIND_LABEL, STATE_LABEL, exactTime, relTime } from '../format';
 import { useNow } from '../hooks';
-import { GLOSSARY, definitionsText, type TermKey } from './glossary';
+import { GLOSSARY, RISK_LABEL, definitionsText, type TermKey } from './glossary';
 import './help.css';
 
 const STATE_LOOK = {
@@ -46,6 +46,19 @@ export function ClassificationLozenge({ value }: { value: Classification }) {
     <Lozenge appearance="new">Semantic</Lozenge>
   ) : (
     <Lozenge appearance="default">Editorial</Lozenge>
+  );
+}
+
+/** Which semantic change to check first; the definition is on hover and keyboard focus. */
+export function RiskLozenge({ risk }: { risk: ChangeRisk }) {
+  return risk === 'high' ? (
+    <Term term="highRisk">
+      <Lozenge appearance="removed">{RISK_LABEL.high}</Lozenge>
+    </Term>
+  ) : (
+    <Term term="lowRisk">
+      <Lozenge appearance="default">{RISK_LABEL.low}</Lozenge>
+    </Term>
   );
 }
 
@@ -212,6 +225,19 @@ export function Term({ term, children }: { term: TermKey; children?: ReactNode }
   );
 }
 
+/** An info icon with an explanation in its tooltip; screen readers read `label` as its name. */
+export function InfoTip({ content, label }: { content: ReactNode; label: string }) {
+  return (
+    <Tooltip content={content} isScreenReaderAnnouncementDisabled>
+      {(props) => (
+        <span {...props} tabIndex={0} role="img" className="tw-info" aria-label={label}>
+          <StatusInfoIcon label="" color={token('color.icon.subtle')} size="small" />
+        </span>
+      )}
+    </Tooltip>
+  );
+}
+
 /** An info icon that explains one or more terms, for places where a word sits inside a sentence. */
 export function TermHelp({ terms }: { terms: TermKey[] }) {
   const content =
@@ -226,13 +252,5 @@ export function TermHelp({ terms }: { terms: TermKey[] }) {
         ))}
       </Stack>
     );
-  return (
-    <Tooltip content={content} isScreenReaderAnnouncementDisabled>
-      {(props) => (
-        <span {...props} tabIndex={0} role="img" className="tw-info" aria-label={definitionsText(terms)}>
-          <StatusInfoIcon label="" color={token('color.icon.subtle')} size="small" />
-        </span>
-      )}
-    </Tooltip>
-  );
+  return <InfoTip content={content} label={definitionsText(terms)} />;
 }

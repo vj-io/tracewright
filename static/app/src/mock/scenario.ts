@@ -124,9 +124,13 @@ const HIDDEN = new Set(['T2', 'H1']);
 
 export const R1_CHANGE = '01JF3M8Q2T7W9X0Y1Z2A3B4C5D';
 export const R6_CHANGE = '01JF3K2B7C9D0E1F2G3H4J5K6M';
+/** A low-risk rewording of R7 a minute after the R1 change. R7 has no links, so the scenario's numbers stay. */
+export const R7_CHANGE = '01JF3N1A2B3C4D5E6F7G8H9J0K';
+const r7At = (q: Query) => new Date(Date.parse(at(q, 2)) + 60_000).toISOString();
 
 function revision(ref: string, q: Query, st: MockState): number {
   if (ref === 'R1' && q.step >= 2) return 2;
+  if (ref === 'R7' && q.step >= 2) return 2;
   if (ref === 'R6' && st.escalation) return 2;
   return 1;
 }
@@ -244,6 +248,7 @@ export function changes(q: Query, st: MockState): ChangeSummary[] {
       changeId: R1_CHANGE,
       issueKey: KEYS.R1,
       classification: 'semantic',
+      risk: 'high',
       reasons: [{ rule: 'NUMBER', before: '20', after: '30' }],
       fromRevision: 1,
       toRevision: 2,
@@ -255,12 +260,29 @@ export function changes(q: Query, st: MockState): ChangeSummary[] {
         after: 'REQ: Apnoea alarm delay\nThe ventilator shall raise a high-priority apnoea alarm within 30 s of the last detected breath.',
       },
     });
+    // No impact row here: a cone with no links would add a second "View impact" button to the Changes tab.
+    list.push({
+      changeId: R7_CHANGE,
+      issueKey: KEYS.R7,
+      classification: 'semantic',
+      risk: 'low',
+      reasons: [{ rule: 'WORD_CHANGED', before: 'record', after: 'store' }],
+      fromRevision: 1,
+      toRevision: 2,
+      actor: PEOPLE.marco.displayName,
+      at: r7At(q),
+      text: {
+        before: 'REQ: Alarm event log\nThe event log shall record every alarm with a timestamp.',
+        after: 'REQ: Alarm event log\nThe event log shall store every alarm with a timestamp.',
+      },
+    });
   }
   if (q.step >= 1) {
     list.push({
       changeId: R6_CHANGE,
       issueKey: KEYS.R6,
       classification: st.escalation ? 'semantic' : 'editorial',
+      ...(st.escalation ? { risk: 'high' as const } : {}),
       reasons: [{ rule: 'SPELLING', before: 'adjustible', after: 'adjustable' }],
       fromRevision: 1,
       toRevision: st.escalation ? 2 : 1,
@@ -369,6 +391,8 @@ export function readiness(q: Query, st: MockState, fixVersion?: string): Readine
     percent: units ? Math.floor((100 * counts.proven) / units) : null,
     gate: counts.suspect + counts.failed + counts.unproven === 0 ? 'ready' : 'not-ready',
     counts,
+    // Every suspect link in the scenario comes from the R1 number change or an escalation: high risk.
+    suspectRisk: { high: counts.suspect, low: 0 },
     blockers,
     gaps,
     hiddenCount: q.flags.has('redacted') ? 2 : 0,
@@ -418,6 +442,7 @@ export function plan(q: Query, st: MockState): PlanItem[] {
         link,
         reason,
         effSeverity: Math.max(eff(l.from), eff(l.to)) as Severity,
+        ...(link.state === 'suspect' ? { risk: 'high' as const } : {}),
         suggestedOwner: owner,
         taskKey: st.tasks.get(key),
       };
@@ -450,6 +475,7 @@ export function audit(q: Query, st: MockState): AuditEntry[] {
     add(at(q, 2), PEOPLE.marco.displayName, 'CHANGE_SEMANTIC', 'issue', KEYS.R1, { rule: 'NUMBER', before: '20', after: '30', revision: 2 });
     r1Links.forEach((l) => stateRow(2, l, 'proven', 'suspect'));
     add(at(q, 2), undefined, 'IMPACT_RECORD_POSTED', 'issue', KEYS.R1, { score: 72.9, suspectLinks: 6 });
+    add(r7At(q), PEOPLE.marco.displayName, 'CHANGE_SEMANTIC', 'issue', KEYS.R7, { rule: 'WORD_CHANGED', before: 'record', after: 'store', revision: 2 });
   }
   if (q.step >= 3) {
     (['T1', 'T2', 'T8'] as const).forEach((t) =>

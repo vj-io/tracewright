@@ -24,7 +24,19 @@ export const GLOSSARY = {
   },
   gate: { term: 'Gate', definition: 'Ready only when every item counts as proven.' },
   independentReviewer: { term: 'Independent reviewer', definition: 'Someone other than the person who made the change.' },
+  highRisk: {
+    term: 'High risk',
+    definition:
+      'A number, unit, limit, shall/must, negation, condition, direction (on/off, open/close) or protected term changed, or a person escalated the change.',
+  },
+  lowRisk: {
+    term: 'Low risk',
+    definition: 'Only wording changed: no number, unit, limit, shall/must, negation, condition, direction or protected term.',
+  },
 } as const;
+
+/** The risk badge words; the CSV export writes the same. */
+export const RISK_LABEL = { high: 'High risk', low: 'Low risk · reworded' } as const;
 
 export type TermKey = keyof typeof GLOSSARY;
 

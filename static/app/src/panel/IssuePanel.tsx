@@ -18,7 +18,7 @@ import { ConeView } from '../cone/ConeView';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { EscalateModal } from '../components/EscalateModal';
 import { ResolverView } from '../components/states';
-import { ItemRef, KindLozenge, RelTime, SeverityText, SkeletonBar, StateLozenge, Term, TermHelp } from '../components/ui';
+import { ItemRef, KindLozenge, RelTime, RiskLozenge, SeverityText, SkeletonBar, StateLozenge, Term, TermHelp } from '../components/ui';
 import { exactTime, hitGroups, plural, rewriteText, ruleWord } from '../format';
 import { useNow, useResolver } from '../hooks';
 
@@ -184,6 +184,7 @@ function ChangeBanner({
     >
       <Stack space="space.100">
         <Inline space="space.075" alignBlock="start">
+          {change.risk ? <RiskLozenge risk={change.risk} /> : null}
           <Text as="p">
             Semantic change <RelTime iso={change.at} />
             {change.actor ? ` by ${change.actor}` : ''}: {rewrite ?? <Reasons change={change} />}
