@@ -19,6 +19,7 @@ Answers are filtered by the signed-in user's Jira permissions. Items they cannot
 
 | Tool | Input | Use it to |
 |---|---|---|
+| `check-proposed-edit` | `issueKey`, `proposedSummary` and/or `proposedDescription` | Before an edit: learn whether it is editorial or semantic and which links it would leave unproven. Saves nothing |
 | `explain-trace` | `issueKey` | See the chain from hazard to test around one item, each link's state, and what proves it |
 | `get-impact-cone` | `issueKey` | See what the latest semantic change to an item left suspect, and what it exposes beyond |
 | `list-open-proof` | `projectKey`, optional `fixVersion` | List suspect, failed and unproven links and coverage gaps |
@@ -29,7 +30,7 @@ On a development install, each tool name carries a `_development` suffix.
 
 ## Workflow
 
-1. **Before editing a traced item**, or code that implements one, call `explain-trace` on it. Tell the user which hazards, risk controls, requirements and tests depend on it, and that a change in meaning will make those links suspect.
+1. **Before editing a traced item**, call `check-proposed-edit` with the new text. Tell the user whether the edit is editorial or semantic and which links it would leave unproven. Before changing code that implements an item, call `explain-trace` on it and tell the user which hazards, risk controls, requirements and tests depend on it.
 2. **Make the edit only if the user still wants it.** A spelling or format fix creates no work. A changed number, unit, comparator, modal verb or negation does.
 3. **After a semantic edit**, call `get-impact-cone` on the item and `plan-reverification` for the project. Report the suspect links and the plan, quoting issue keys exactly as returned.
 4. **Before saying a release is ready**, call `get-release-readiness`. Quote the percentage and the gate as returned, with the blockers.

@@ -16,7 +16,7 @@ All data in the demo is fictional. Tracewright supports a quality system; it doe
 
 1. In Jira, open **Settings** (gear icon) and choose **Marketplace apps**. In the left menu, under **Apps**, choose **Tracewright setup**. If the left menu has no **Apps** section, choose **Marketplace apps** in the **Switch settings** menu above it.
 2. In the **Demo data** card press **Load VX-200 demo**, then confirm **Create project VENT**.
-3. Wait for the green message "VENT: 23 issues created". The card shows progress ("Creating n of 23") while it runs. **Expected:** for about 3 minutes after the green message, the demo's bench runs are still being processed, so Readiness reads lower and climbs as you reload (75, 83, 91, then 95%). Nothing is wrong; wait for 95%.
+3. Wait for the green message "VENT: 23 issues created". The card shows progress ("Creating n of 23") while it runs. **Expected:** for about 3 minutes after the green message, the demo's bench runs are still being processed, so Readiness reads lower and climbs as you reload (75, 83, 91, then 95%), with a note above the blockers saying how many runs are still being processed. Nothing is wrong; wait for 95%.
 4. If your site does not let you create projects, press **Use an existing project instead**, pick a software project and confirm. The card then lists which issue keys stand for R1, T1 and so on. The steps below use the keys of a fresh VENT project; in another project read the keys from that list.
 
 The demo is a small ventilator software project: 3 hazards, 4 risk controls, 7 requirements and 9 tests, linked, with a passing bench run on every test.
@@ -36,7 +36,7 @@ The demo is a small ventilator software project: 3 hazards, 4 risk controls, 7 r
 
 1. Open **VENT-8** ("Apnoea alarm delay").
 2. In the description change **20 s** to **30 s** and save.
-3. The panel shows "Recomputing after your edit…", then a banner: **Semantic change** by your name, **number 20 → 30**, **6 links suspect**. Each suspect link's Evidence column reads **Needs proof for VENT-8 revision 2**. Below it a diagram, the impact cone, shows what the change reaches: the risk control and the hazard above, the derived requirements and the tests below. "Show as list" gives the same content as text. Wait: about 15 seconds on a live site.
+3. The panel shows "Recomputing after your edit…", then a banner: **Semantic change** by your name, **number 20 → 30**, **6 links suspect**. Each suspect link's Evidence column reads **Needs proof for VENT-8 revision 2**. **Show the edit** on the banner opens the text before and after. Below it a diagram, the impact cone, shows what the change reaches: the risk control and the hazard above, the derived requirements and the tests below. "Show as list" gives the same content as text. Wait: about 15 seconds on a live site.
 4. On the issue, a comment appears whose first line is a heading, **Change impact record for VENT-8**. It lists the change, the suspect links, the exposed items and a plan.
 5. On the project's Tracewright page, **Readiness** now reads **70%**. The **Changes** tab lists both edits with their rules.
 
@@ -73,16 +73,16 @@ The readiness figures across the steps are 95, 95, 70, 75, 83 and 95 percent.
 
 ## 8. Optional: Rovo agent
 
-On a site with Rovo, open Rovo chat, choose **Tracewright Assessor** and ask "What did the last change to VENT-8 leave unproven?" or "Is release 2.4.0 of VENT ready?". The answer carries the figures of the project page and cites issue keys. The agent lists the tasks it will create and asks you to confirm before it creates any. Status in the submitted build: checked live on 2026-12-11 on the development install; the agent answered both questions with the figures of the project page.
+On a site with Rovo, open Rovo chat, choose **Tracewright Assessor** and ask "What did the last change to VENT-8 leave unproven?" or "Is release 2.4.0 of VENT ready?". The answer carries the figures of the project page and cites issue keys. Ask "What would changing VENT-8 to 45 seconds leave unproven?": the agent checks the proposed text before anyone edits, answers semantic, and names the links the edit would leave unproven. The agent lists the tasks it will create and asks you to confirm before it creates any. Status in the submitted build: checked live on 2026-12-11 on the development install; the agent answered both questions with the figures of the project page.
 
 ## 9. Optional: MCP
 
-1. In admin.atlassian.com, Apps, Sites, your site, Connected apps, **Tracewright**, switch on the five tools.
+1. In admin.atlassian.com, Apps, Sites, your site, Connected apps, **Tracewright**, switch on the six tools.
 2. Point an MCP client at `https://mcp.atlassian.com/forge/5958ea93-dc3e-428e-8277-5355c65141c9` and sign in.
    Claude Code: `claude mcp add --transport http tracewright https://mcp.atlassian.com/forge/5958ea93-dc3e-428e-8277-5355c65141c9`, then run `/mcp` in Claude Code and sign in.
    VS Code (`.vscode/mcp.json`): `{"servers": {"tracewright": {"type": "http", "url": "https://mcp.atlassian.com/forge/5958ea93-dc3e-428e-8277-5355c65141c9"}}}`.
    Any client that supports remote MCP servers with OAuth works the same way.
-3. Call the tool whose name starts with `get-release-readiness` with `projectKey` VENT and `fixVersion` 2.4.0. On the development install every tool name ends in `_development`; the production install's names were not listed live.
+3. Call the tool whose name starts with `get-release-readiness` with `projectKey` VENT and `fixVersion` 2.4.0. Then call the one that starts with `check-proposed-edit` with `issueKey` VENT-8 and a `proposedDescription` that changes 30 s to 45 s: it answers semantic, names the links the edit would leave unproven, and saves nothing. On the development install every tool name ends in `_development`; the production install's names were not listed live.
 
 All five tools read stored results and write nothing. Status in the submitted build: checked live on 2026-12-11 with a minimal MCP client (OAuth 2.1, dynamic client registration, PKCE): tools/list returned the five tools (a development install adds the suffix `_development` to each name) and get-release-readiness for VENT 2.4.0 returned 95%, not ready, 1 coverage gap (VENT-14).
 

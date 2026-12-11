@@ -82,8 +82,8 @@ Everything below is in `manifest.yml` at the commit this README describes.
 | `sql` | `tw-db` | Forge SQL (MySQL): `tw_artifact`, `tw_link`, `tw_change`, `tw_evidence`, `tw_impact`, `tw_audit` |
 | `graph:connector` | `tw-evidence-connector` | Publishes verification runs as `atlassian:document` objects |
 | `rovo:agent` | `tw-assessor` | Agent "Tracewright Assessor" |
-| `rovo:mcp` | `tw-mcp` | MCP tools: `get-impact-cone`, `list-open-proof`, `get-release-readiness`, `explain-trace`, `plan-reverification` |
-| `action` | six keys | The agent's actions; the first five are read-only and are the MCP tools, `create-reverification-tasks` creates tasks and is agent-only |
+| `rovo:mcp` | `tw-mcp` | MCP tools: `get-impact-cone`, `list-open-proof`, `get-release-readiness`, `explain-trace`, `plan-reverification`, `check-proposed-edit` |
+| `action` | seven keys | The agent's actions; six are read-only and are the MCP tools, `create-reverification-tasks` creates tasks and is agent-only |
 
 Flow. A Jira event marks the issue pending and queues a recompute. The consumer re-reads the issue from Jira as the app, classifies the change, recomputes link states, builds the cone, posts the impact record, and queues a graph sync. Panels and pages read stored results. Every answer is filtered by the asking user's Jira permissions: the backend bulk-fetches the issue keys as that user, and hidden items are shown as hidden with a count.
 
@@ -91,13 +91,13 @@ Flow. A Jira event marks the issue pending and queues a recompute. The consumer 
 
 **Teamwork Graph, write.** After an admin connects "Tracewright Evidence" in Atlassian Administration and turns publishing on for a project, each verification run is published through `graph.setObjects` as an `atlassian:document` associated with the Jira keys of the test and the items it covers. Only keys, result and the run summary are published, never requirement text. The document is visible to the Atlassian workspace.
 
-**Rovo agent and MCP.** The manifest ships `rovo:agent` `tw-assessor` with six actions and `rovo:mcp` `tw-mcp` with five tools. `skills/tracewright/SKILL.md` is an agent skill for third-party agents (Claude Code and others) that tells them to check the trace before changing a requirement and how to use the five tools. The app-level `app.rovo` block is not in the manifest: the schema in `@forge/cli` 16.1.0 rejects it (`docs/spikes.md`, F1), so it is a comment in `manifest.yml` to restore when the CLI accepts it. Atlassian accepts the deployment with the agent and MCP modules and without that block: the development install answers Rovo questions and MCP calls (`docs/spikes.md`). The actions never call Teamwork Graph and never call a language model.
+**Rovo agent and MCP.** The manifest ships `rovo:agent` `tw-assessor` with seven actions and `rovo:mcp` `tw-mcp` with six tools. `check-proposed-edit` takes an issue key and proposed text and answers, before anything is saved, whether the edit is editorial or semantic, which rules fired and which links it would leave unproven; it was checked live through the Rovo agent on the development install on 11 December 2026 (30 s to 45 s on VENT-8: semantic, five proven links would become suspect). `skills/tracewright/SKILL.md` is an agent skill for third-party agents (Claude Code and others) that tells them to check a proposed edit before changing a requirement and how to use the six tools. The app-level `app.rovo` block is not in the manifest: the schema in `@forge/cli` 16.1.0 rejects it (`docs/spikes.md`, F1), so it is a comment in `manifest.yml` to restore when the CLI accepts it. Atlassian accepts the deployment with the agent and MCP modules and without that block: the development install answers Rovo questions and MCP calls (`docs/spikes.md`). The actions never call Teamwork Graph and never call a language model.
 
 ## Install (judges)
 
 [Install Tracewright on your Jira Cloud site](https://developer.atlassian.com/console/install/5958ea93-dc3e-428e-8277-5355c65141c9?signature=AYABePEXlv4FIPpQAN6mzKZnGbgAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB2gMwofTb67fVo5g7evmqPAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDJvbZnAZEWqvEm8MowIBEIA7%2Fuaf1MYz1Dr%2Fa41JMtHnV9wbeBv9dZPdWpfT0rA3WWIHk1Xq%2FjJiF4vNIUFH3nKGQ8eDm813J5pEdkgAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFIPrL4pW95uEFODlY5IBNVAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMfLdrXrY562spfk21AgEQgDsnwujulaWqOpFO8fPqep7tQaCpmK16jUxo9GbR9kBoYI8DTIjosBOH5yJB0zeUfftBVus8w3hapQQbaAAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAbv6j8gZF%2F8QVu6K%2BoDRU7MAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyESHmcjdzXOkd2f4ICARCAOwkPdnBpPdcljUNrmww0FhewzdVnJ8D1e4D6KfQn5frqb3%2B0QESU9L%2BHBBr1uWFi6WwuESvD5IuX80yDAgAAAAAMAAAQAAAAAAAAAAAAAAAAADCSNy3gxS4dXn7TGwOeBTz%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADKvaNAl5TYkgWDX%2BM6JoOOAJBaq2VsEKAt7UMdhb4F4H3icqhuBiUK5ezJ3%2FSv3UbMXsfgHRZO7ukPJ9L2pY8lCTsk%3D&product=jira) (app id `ari:cloud:ecosystem::app/5958ea93-dc3e-428e-8277-5355c65141c9`). A site where you are a site admin is enough; the Teamwork Graph, Rovo and MCP steps are optional.
 
-Step-by-step testing instructions, with the readiness figure to expect after each step, are in [`JUDGES.md`](JUDGES.md). Steps 1 to 6 were walked end to end on 11 December 2026 on a fresh site installed from this link.
+Step-by-step testing instructions, with the readiness figure to expect after each step, are in [`JUDGES.md`](JUDGES.md). Steps 1 to 6 were walked end to end on 11 December 2026 on a fresh site installed from this link, on version 2.2.0. The later changes to steps 5 and 6 (the Evidence column, the revision a run must cover) were checked live on the development install the same day.
 
 ## Develop
 
@@ -123,8 +123,8 @@ Open `http://127.0.0.1:5173/` with URL parameters: `module` (`tw-proof-panel`, `
 
 | Command | Result at this commit |
 |---|---|
-| `npm test` | 348 tests in 27 files: 182 rule engine tests in 10 files, plus adapters, resolvers, consumers, actions, web trigger, seeder and scenario |
-| `npm --prefix static/app test` | 198 tests in 16 files (jsdom, mock bridge) |
+| `npm test` | 353 tests in 27 files: 183 rule engine tests in 10 files, plus adapters, resolvers, consumers, actions, web trigger, seeder and scenario |
+| `npm --prefix static/app test` | 200 tests in 16 files (jsdom, mock bridge) |
 | `npm run audit:claims`, `audit:names`, `audit:append-only` | Source checks: no claim words, canonical names, append-only audit |
 
 `test/backend/scenario.e2e.test.ts` runs the reference scenario in memory with fakes at the adapter boundary and the real seeder, consumers and resolvers: seed 95%, typo fix 95%, 20 s to 30 s 70%, bench runs 75%, a failing test fixed 83%, three confirmations by a second person 95%, one impact record comment in all. Fakes prove the code agrees with itself. The checks that need a real site are listed in `docs/spikes.md` under "Needs a live site to confirm".
