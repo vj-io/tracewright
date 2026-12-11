@@ -118,7 +118,7 @@ Open `http://127.0.0.1:5173/` with URL parameters: `module` (`tw-proof-panel`, `
 
 | Command | Result at this commit |
 |---|---|
-| `npm test` | 334 tests in 27 files: 170 rule engine tests in 10 files, plus adapters, resolvers, consumers, actions, web trigger, seeder and scenario |
+| `npm test` | 337 tests in 27 files: 173 rule engine tests in 10 files, plus adapters, resolvers, consumers, actions, web trigger, seeder and scenario |
 | `npm --prefix static/app test` | 133 tests in 11 files (jsdom, mock bridge) |
 | `npm run audit:claims`, `audit:names`, `audit:append-only` | Source checks: no claim words, canonical names, append-only audit |
 

@@ -119,8 +119,21 @@ function editDistance(x: string, y: string): number {
 }
 
 // English words with their inflections, from scripts/word-list.mjs. The set is built on first use.
+// The list comes from a 1934 dictionary, so modern and device words are added by hand: without them
+// "online" -> "inline" or "app" -> "apt" would read as a typo.
+const MODERN =
+  'online offline inline firmware login logins logon logout email emails website websites timeout timeouts ' +
+  'setpoint setpoints checksum checksums bootloader failover failsafe workflow workflows username usernames ' +
+  'dataset datasets database databases backend frontend touchscreen touchscreens wifi bluetooth usb app apps ' +
+  'download downloads downloaded upload uploads uploaded reboot reboots rebooted debug debugged config configs ' +
+  'runtime runtimes startup startups standby screensaver keypad keypads encoder encoders microcontroller ' +
+  'microcontrollers oximeter oximeters oximetry capnography capnogram hypoxic hypoxia hypoxemia hypoxaemia ' +
+  'hypercapnia hypercapnic defibrillator defibrillators defibrillation cybersecurity encrypt encrypts encrypted ' +
+  'decrypt decrypts decrypted timestamp timestamps metadata api apis bitrate rechargeable backlight backlit ' +
+  'touchpad ecg ekg eeg mri ct ui gui url urls http https json xml csv pdf sql ota cpu gpu ram rom eeprom spo ' +
+  'bpm mmhg peep fio';
 let english: Set<string> | undefined;
-const isWord = (word: string) => (english ??= new Set(WORDS.split(' '))).has(word);
+const isWord = (word: string) => (english ??= new Set(`${WORDS} ${MODERN}`.split(' '))).has(word);
 
 const ALPHA_RE = /^\p{L}+$/u;
 // One word swapped for another one edit away. A real word and a non-word is a typo ("teh" → "the"),

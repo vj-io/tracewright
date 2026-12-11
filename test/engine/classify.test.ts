@@ -81,6 +81,9 @@ describe('rules (spec 4.3)', () => {
     ['It shall alarm.', 'It should alarm.', 'semantic', 'MODAL'],
     ['send the pneumod frame', 'send the pneumad frame', 'editorial', 'SPELLING'],
     ['send the vxq frame', 'send the vxr frame', 'semantic', 'WORD_CHANGED'],
+    ['The pump is online.', 'The pump is inline.', 'semantic', 'WORD_CHANGED'],
+    ['Open the app.', 'Open the apt.', 'semantic', 'WORD_CHANGED'],
+    ['Show a timout.', 'Show a timeout.', 'editorial', 'SPELLING'],
   ])('%s → %s: %s (%s)', (before, after, classification, rule) => {
     const r = classify(before, after);
     expect(r.classification).toBe(classification);
