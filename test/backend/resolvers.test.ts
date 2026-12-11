@@ -284,6 +284,34 @@ describe('setup resolvers', () => {
     expect(panel.data.links.filter((l: { provenBy?: { source?: string } }) => l.provenBy?.source === 'simulated').length).toBeGreaterThan(0);
   });
 
+  it('simulateBenchRun of the text the test was written for leaves a changed requirement unproven', async () => {
+    await seedVx200();
+    await changeR1();
+    vi.setSystemTime(new Date('2026-12-19T06:10:00Z'));
+    await call('simulateBenchRun', { testKey: 'VENT-15', result: 'pass', tested: 'written' });
+    await drain({ recompute });
+    const stateOf = async () =>
+      (await call('getPanel', { issueKey: 'VENT-8' })).data.links.find((l: { from: { issueKey?: string } }) => l.from.issueKey === 'VENT-15').state;
+    expect(await stateOf()).toBe('suspect');
+    vi.setSystemTime(new Date('2026-12-19T06:11:00Z'));
+    await call('simulateBenchRun', { testKey: 'VENT-15', result: 'pass', tested: 'current' });
+    await drain({ recompute });
+    expect(await stateOf()).toBe('proven');
+    expect(await call('simulateBenchRun', { testKey: 'VENT-15', result: 'pass', tested: 'old' })).toMatchObject({ ok: false, error: { code: 'VALIDATION' } });
+  });
+
+  it('getSetup counts demo runs still waiting for recompute', async () => {
+    await requestSeed({ mode: 'new', accountId: 'priya' });
+    // Run only the seed job; the evidence events it queues wait.
+    const seedEvent = queued.splice(queued.findIndex((q) => q.body.type === 'seed'), 1)[0];
+    await recompute({ body: seedEvent.body } as never);
+    expect(queued.some((q) => q.body.type === 'evidence')).toBe(true);
+    const waiting = (await call('getSetup')).data.seed;
+    expect(waiting.runsProcessing).toBeGreaterThan(0);
+    await drain({ recompute });
+    expect((await call('getSetup')).data.seed.runsProcessing).toBeUndefined();
+  });
+
   it('getSetup shows the seed, the job and the bench', async () => {
     await seedVx200();
     const res = await call('getSetup');

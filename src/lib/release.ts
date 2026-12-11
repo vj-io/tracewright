@@ -73,6 +73,15 @@ export async function planEntries(rel: Release, lead: string | undefined, change
   return changeId ? plan.filter((p) => p.changeId === changeId) : plan;
 }
 
+/** Runs of these items' tests that recompute has not processed yet: it stamps the test's own revision into covers. */
+// ponytail: reads every run of the tests; move to a count query if projects reach thousands of runs.
+export async function unprocessedRuns(items: { issueId: string; kind: string }[]): Promise<number> {
+  const tests = items.filter((a) => a.kind === 'test').map((a) => a.issueId);
+  return (await sql.listEvidenceForTests(tests)).filter(
+    (e) => e.kind === 'run' && e.testIssueId !== null && !Object.hasOwn(e.covers, e.testIssueId),
+  ).length;
+}
+
 export async function readinessView(rel: Release, site: string, project: JiraProject | undefined): Promise<Readiness> {
   const links = blockerLinks(rel);
   const plan = await planEntries(rel, project?.lead?.accountId);
@@ -85,12 +94,7 @@ export async function readinessView(rel: Release, site: string, project: JiraPro
     return { ...linkView(l, viewer, ctx), ...(owner ? { owner: { accountId: owner, displayName: nameOf(ctx.names, owner) } } : {}) };
   });
   const gaps = rel.result.gaps.map((g) => ({ rule: g.rule, item: viewer.ref(g.artifactId) }));
-  // A run is processed once recompute has stamped its test's revision into covers.
-  // ponytail: reads every run of the project's tests; move to a count query if projects reach thousands of runs.
-  const tests = rel.graph.artifacts.filter((a) => a.kind === 'test' && a.projectId === rel.projectId).map((a) => a.issueId);
-  const processingRuns = (await sql.listEvidenceForTests(tests)).filter(
-    (e) => e.kind === 'run' && e.testIssueId !== null && !Object.hasOwn(e.covers, e.testIssueId),
-  ).length;
+  const processingRuns = await unprocessedRuns(rel.graph.artifacts.filter((a) => a.projectId === rel.projectId));
   return {
     projectKey: rel.projectKey,
     ...(rel.fixVersion ? { fixVersion: rel.fixVersion } : {}),

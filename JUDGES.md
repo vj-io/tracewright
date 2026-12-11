@@ -42,14 +42,15 @@ The demo is a small ventilator software project: 3 hazards, 4 risk controls, 7 r
 
 ## 6. Prove it again
 
-1. Go to **Tracewright setup**, **Evidence bench** card, **Simulate bench run**. A simulated run stands for a bench that tested the current text: it names the current revisions, as a real bench does with `covers`.
-2. Choose test **VENT-15**, result **Pass**, press **Post run** and confirm. Do the same for **VENT-16** (Pass). Then **VENT-22**, result **Fail**.
-3. After about 20 seconds Readiness reads **75%**. The links of VENT-15 and VENT-16 read Proven without anyone clearing a flag, and their evidence reads **Run (simulated from Setup)**: simulated runs are accepted only in the demo project. The two links of VENT-22 read Failed.
-4. Post **VENT-22**, **Pass**. Readiness reads **83%**.
-5. On the project page open the **Plan** tab. Three **Re-confirm** rows remain: design links that need a person. (Optional: **Create tasks** makes one Jira task per row that has none, labelled `tracewright-reverify`.)
-6. Open **VENT-8**. On a suspect design link press **Confirm link**, type a note under "Note (required)" and confirm. Tracewright refuses: **You made the change that put this link in question. Someone else must confirm it.** This is the independence rule.
-7. **Recommended:** invite a second user (Jira's Free plan includes up to 10 users: **Settings**, **User management**, **Invite users**), then have them open VENT-8 and press **Confirm link** with a note on each of the three links. They are accepted, because that person did not make the change. If you cannot add a user, turn the rule off instead: **Tracewright setup**, **Trace model** card, switch **Require an independent reviewer** off and confirm, then confirm the three links yourself. The switch is recorded in the audit log.
-8. Readiness returns to **95%**. The gate still reads "Not ready: 1 open", because VENT-14 has no test. The **Audit** tab lists every step.
+1. Go to **Tracewright setup**, **Evidence bench** card, **Simulate bench run**.
+2. First, a re-run nobody updated: choose test **VENT-15**, result **Pass**, **What the bench tested**: **Text the test was written for**, press **Post run** and confirm. After about 20 seconds VENT-8's panel still reads **Needs proof for VENT-8 revision 2** on that link: VENT-15 was written for the 20 s text, so passing it again proves nothing about 30 s. Readiness stays at **70%**.
+3. Now a run of the new text: choose **VENT-15**, **Pass**, **Current text** (the bench names revision 2, as a real bench does with `covers`), post and confirm. Do the same for **VENT-16** (Pass). Then **VENT-22**, result **Fail**.
+4. After about 20 seconds Readiness reads **75%**. The links of VENT-15 and VENT-16 read Proven without anyone clearing a flag, and their evidence reads **Run (simulated from Setup)**: simulated runs are accepted only in the demo project. The two links of VENT-22 read Failed.
+5. Post **VENT-22**, **Pass**, **Current text**. Readiness reads **83%**.
+6. On the project page open the **Plan** tab. Three **Re-confirm** rows remain: design links that need a person. (Optional: **Create tasks** makes one Jira task per row that has none, labelled `tracewright-reverify`.)
+7. Open **VENT-8**. On a suspect design link press **Confirm link**, type a note under "Note (required)" and confirm. Tracewright refuses: **You made the change that put this link in question. Someone else must confirm it.** This is the independence rule.
+8. **Recommended:** invite a second user (Jira's Free plan includes up to 10 users: **Settings**, **User management**, **Invite users**), then have them open VENT-8 and press **Confirm link** with a note on each of the three links. They are accepted, because that person did not make the change. If you cannot add a user, turn the rule off instead: **Tracewright setup**, **Trace model** card, switch **Require an independent reviewer** off and confirm, then confirm the three links yourself. The switch is recorded in the audit log.
+9. Readiness returns to **95%**. The gate still reads "Not ready: 1 open", because VENT-14 has no test. The **Audit** tab lists every step.
 
 The readiness figures across the steps are 95, 95, 70, 75, 83 and 95 percent.
 
@@ -84,7 +85,7 @@ On a site with Rovo, open Rovo chat, choose **Tracewright Assessor** and ask "Wh
    Any client that supports remote MCP servers with OAuth works the same way.
 3. Call the tool whose name starts with `get-release-readiness` with `projectKey` VENT and `fixVersion` 2.4.0. Then call the one that starts with `check-proposed-edit` with `issueKey` VENT-8 and a `proposedDescription` that changes 30 s to 45 s: it answers semantic, names the links the edit would leave unproven, and saves nothing. On the development install every tool name ends in `_development`; the production install's names were not listed live.
 
-All five tools read stored results and write nothing. Status in the submitted build: checked live on 2026-12-11 with a minimal MCP client (OAuth 2.1, dynamic client registration, PKCE): tools/list returned the five tools (a development install adds the suffix `_development` to each name) and get-release-readiness for VENT 2.4.0 returned 95%, not ready, 1 coverage gap (VENT-14).
+All six tools read stored results and write nothing. Status in the submitted build: checked live on 2026-12-11 with a minimal MCP client (OAuth 2.1, dynamic client registration, PKCE): tools/list returned the five tools the build had then (a development install adds the suffix `_development` to each name; `check-proposed-edit` was added later and was checked through the Rovo agent, not yet over MCP) and get-release-readiness for VENT 2.4.0 returned 95%, not ready, 1 coverage gap (VENT-14).
 
 ## If something looks wrong
 

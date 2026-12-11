@@ -58,6 +58,7 @@ export function BenchCard({ setup }: { setup: SetupView }) {
   const [test, setTest] = useState<Option | null>(null);
   const [typedTest, setTypedTest] = useState('');
   const [result, setResult] = useState<'pass' | 'fail'>('pass');
+  const [tested, setTested] = useState<'current' | 'written'>('current');
   const [summary, setSummary] = useState('');
   const [posting, setPosting] = useState(false);
   const [posted, setPosted] = useState<string | null>(null);
@@ -98,7 +99,7 @@ export function BenchCard({ setup }: { setup: SetupView }) {
       <Stack space="space.150">
         <SubHeading>Simulate bench run</SubHeading>
         <Text size="small" color="color.text.subtle">
-          For the demo project only. Records a run of the current text, as a bench that names the revisions it tested, and every screen marks it as simulated.
+          For the demo project only. Every screen marks the run as simulated. Choose what the bench tested: the current text (it names the revisions, so the run can prove a changed item), or the text the test was written for (it names none, so a re-run of a test nobody updated does not prove a changed item).
         </Text>
         <Inline space="space.300" alignBlock="start" shouldWrap rowSpace="space.150">
           <Stack space="space.050">
@@ -125,6 +126,20 @@ export function BenchCard({ setup }: { setup: SetupView }) {
               ]}
               value={result}
               onChange={(e) => setResult(e.currentTarget.value as 'pass' | 'fail')}
+            />
+          </Stack>
+          <Stack space="space.050">
+            <Text weight="medium" size="small" id="tw-sim-tested-label">
+              What the bench tested
+            </Text>
+            <RadioGroup
+              aria-labelledby="tw-sim-tested-label"
+              options={[
+                { name: 'tw-tested', value: 'current', label: 'Current text' },
+                { name: 'tw-tested', value: 'written', label: 'Text the test was written for' },
+              ]}
+              value={tested}
+              onChange={(e) => setTested(e.currentTarget.value as 'current' | 'written')}
             />
           </Stack>
           <Stack space="space.050" grow="fill">
@@ -171,7 +186,7 @@ export function BenchCard({ setup }: { setup: SetupView }) {
           confirmLabel="Post run"
           onClose={() => setPosting(false)}
           onConfirm={async () => {
-            const r = await call('simulateBenchRun', { testKey, result, summary: summary.trim() || undefined });
+            const r = await call('simulateBenchRun', { testKey, result, tested, summary: summary.trim() || undefined });
             if (!r.ok) return r.error;
             setPosting(false);
             setPosted(`Run recorded for ${testKey} (${result === 'pass' ? 'Pass' : 'Fail'}), evidence ${r.data.evidenceId}. Links update within about 20 seconds.`);
@@ -179,7 +194,9 @@ export function BenchCard({ setup }: { setup: SetupView }) {
           }}
         >
           <Text as="p">
-            {`Tracewright will record a ${result === 'pass' ? 'passing' : 'failing'} simulated run for ${testKey} against the current revisions and recompute every link that ${testKey} verifies.`}
+            {`Tracewright will record a ${result === 'pass' ? 'passing' : 'failing'} simulated run for ${testKey} ${
+              tested === 'current' ? 'against the current revisions' : `against the text ${testKey} was written for, naming no revision`
+            } and recompute every link that ${testKey} verifies.`}
           </Text>
         </ConfirmModal>
       ) : null}

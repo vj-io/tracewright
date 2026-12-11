@@ -15,6 +15,7 @@ import {
 import { pushRecompute } from '../adapters/queue';
 import * as sql from '../adapters/sql';
 import { AppError } from '../lib/envelope';
+import { unprocessedRuns } from '../lib/release';
 import { newId } from '../lib/ids';
 import { toIso } from '../lib/time';
 import { newToken, sha256Hex } from '../lib/token';
@@ -100,10 +101,19 @@ export const setupResolvers: Pick<
       webTrigger.getUrl(BENCH_TRIGGER),
     ]);
     const read = seed?.projectId ? ((await getTeamCache(seed.projectId, new Date()))?.context ?? null) : null;
+    const runsProcessing = seed?.job.state === 'done' ? await unprocessedRuns(await sql.listArtifacts(seed.projectId)) : 0;
     return {
       schemaVersion,
       ...(seed?.job.state === 'done'
-        ? { seed: { projectKey: seed.projectKey, issueCount: seed.issueCount, keyMap: seed.keyMap, createdAt: seed.createdAt } }
+        ? {
+            seed: {
+              projectKey: seed.projectKey,
+              issueCount: seed.issueCount,
+              keyMap: seed.keyMap,
+              createdAt: seed.createdAt,
+              ...(runsProcessing ? { runsProcessing } : {}),
+            },
+          }
         : {}),
       ...(seed ? { seedJob: seed.job } : {}),
       settings,
@@ -139,18 +149,22 @@ export const setupResolvers: Pick<
     await requireAdmin();
     const testKey = text(payload.testKey, 'testKey');
     if (payload.result !== 'pass' && payload.result !== 'fail') throw new AppError('VALIDATION', 'result must be pass or fail.');
+    const tested = payload.tested ?? 'current';
+    if (tested !== 'current' && tested !== 'written') throw new AppError('VALIDATION', 'tested must be current or written.');
     const summary = optionalText(payload.summary, 'summary', MAX_SUMMARY_LENGTH);
     const test = await sql.getArtifactByKey(testKey);
     if (!test || test.kind !== 'test') throw new AppError('VALIDATION', `${testKey} is not a test that Tracewright traces.`);
     // A simulated run proves links, so it is accepted only in the demo project; elsewhere proof needs a real bench run.
     if ((await getSeedStatus())?.projectId !== test.projectId)
       throw new AppError('VALIDATION', `Simulated runs are accepted only for tests in the demo project. Post a real run of ${test.issueKey} to the bench web trigger.`);
-    // A simulated run stands for a bench that tested the current text, so it declares the current revisions of the
-    // test and every item it verifies; a real bench declares them in `covers` or has them stamped (engine spec 6).
+    // "current": a bench that tested the current text, so the run declares the current revisions of the test and
+    // every item it verifies. "written": a bench that names no revision, so recompute stamps the text the test was
+    // written for, as for a real run without covers (engine spec 6).
     const targets = (await sql.listLinksForIssue(test.issueId)).filter((l) => l.linkType === 'verifies' && l.fromIssueId === test.issueId);
-    const covers = Object.fromEntries(
-      [test, ...(await sql.getArtifacts(targets.map((l) => l.toIssueId)))].map((a) => [a.issueId, a.revision]),
-    );
+    const covers =
+      tested === 'current'
+        ? Object.fromEntries([test, ...(await sql.getArtifacts(targets.map((l) => l.toIssueId)))].map((a) => [a.issueId, a.revision]))
+        : undefined;
     // The bench's own code path, so a simulated run is stored like a real one; its source stays "simulated" and every screen shows it.
     const [stored] = await recordRuns([
       {
@@ -164,7 +178,7 @@ export const setupResolvers: Pick<
         summary: summary ?? `Simulated ${payload.result === 'pass' ? 'passing' : 'failing'} run from the Setup page.`,
         runAt: toIso(new Date()),
         actorAccountId: ctx.accountId,
-        covers,
+        ...(covers ? { covers } : {}),
       },
     ]);
     return { evidenceId: stored.evidenceId };

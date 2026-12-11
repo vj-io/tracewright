@@ -54,7 +54,7 @@ From the Custom UI running in mock mode against an in-memory copy of the demo sc
 
 A call carries 1 to 50 runs. `externalRunId` (at most 128 characters), `testKey` (a test Tracewright traces), `result` (`pass` or `fail`) and `runAt` (ISO 8601 with a zone, at most 5 minutes ahead) are required. `summary` (at most 1,000 characters), `reportUrl` (at most 1,024) and `covers` are optional. `covers` maps the issue key of each item the run tested to the revision it tested: 1 to 50 entries, each a whole number from 1 up to the item's current revision. The issue panel shows the current revision ("Revision 2"), and the items in MCP tool and Rovo action answers carry a `revision` (for example `explain-trace` for one issue). Without `covers`, the run covers the test and every item it verifies at their revisions at `runAt`. With `covers`, the declared revisions are kept as sent, the run counts only for the links to the items it names, and the test itself is taken at its revision at `runAt` unless `covers` names it. The answer is `{ "accepted": 1, "rejected": [] }`; a rejected run is listed with its `externalRunId` and a reason: `INVALID_RUN`, `INVALID_RUN_AT`, `RUN_AT_IN_FUTURE`, `SUMMARY_TOO_LONG`, `UNKNOWN_TEST`, `INVALID_COVERS` (not 1 to 50 issue keys with whole revisions of 1 or more) or `UNKNOWN_COVERS` (an item Tracewright does not trace, or a revision above the item's current one). A run sent again with the same test and `externalRunId` is accepted once.
 
-Setup can also simulate a run for a test in the demo project, for trying the app without a bench. A simulated run stands for a bench that tested the current text: it names the current revisions, as a bench does with `covers`, and proves links like a real one, but it is refused outside the demo project, and the links table, the evidence dialog and the trace matrix export mark it "simulated" (and seed runs "demo data").
+Setup can also simulate a run for a test in the demo project, for trying the app without a bench. The admin chooses what the simulated bench tested: the current text (the run names the current revisions, as a bench does with `covers`) or the text the test was written for (it names none, so a re-run of a test nobody updated does not prove a changed item). It proves links like a real run, but it is refused outside the demo project, and the links table, the evidence dialog and the trace matrix export mark it "simulated" (and seed runs "demo data").
 
 **Independence.** Links between requirements, controls and hazards are re-confirmed by a person with a note. The author of the latest semantic change on either end of the link is refused (`INDEPENDENCE_VIOLATION`). An admin can turn the rule off in Setup, and that change goes into the audit log.
 
@@ -123,7 +123,7 @@ Open `http://127.0.0.1:5173/` with URL parameters: `module` (`tw-proof-panel`, `
 
 | Command | Result at this commit |
 |---|---|
-| `npm test` | 353 tests in 27 files: 183 rule engine tests in 10 files, plus adapters, resolvers, consumers, actions, web trigger, seeder and scenario |
+| `npm test` | 355 tests in 27 files: 183 rule engine tests in 10 files, plus adapters, resolvers, consumers, actions, web trigger, seeder and scenario |
 | `npm --prefix static/app test` | 200 tests in 16 files (jsdom, mock bridge) |
 | `npm run audit:claims`, `audit:names`, `audit:append-only` | Source checks: no claim words, canonical names, append-only audit |
 

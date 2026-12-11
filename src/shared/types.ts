@@ -159,7 +159,7 @@ export type Settings = {
 
 export type SetupView = {
   schemaVersion: number | null;
-  seed?: { projectKey: string; issueCount: number; keyMap: Record<string, string>; createdAt: string };
+  seed?: { projectKey: string; issueCount: number; keyMap: Record<string, string>; createdAt: string; runsProcessing?: number };
   seedJob?: { state: 'running' | 'done' | 'failed'; done: number; total: number; error?: string };
   settings: Settings;
   bench: { url: string; tokenSet: boolean };
@@ -198,7 +198,7 @@ export type ResolverMap = {
   getSetup: [Record<string, never>, SetupView];
   seedDemo: [{ mode: 'new' | 'existing'; projectKey?: string }, { jobId: string }];
   reindexProject: [{ projectKey: string }, { jobId: string }];
-  simulateBenchRun: [{ testKey: string; result: 'pass' | 'fail'; summary?: string }, { evidenceId: string }];
+  simulateBenchRun: [{ testKey: string; result: 'pass' | 'fail'; summary?: string; tested?: 'current' | 'written' }, { evidenceId: string }];
   rotateBenchToken: [Record<string, never>, { token: string; url: string }];
   saveSettings: [{ settings: Settings }, Settings];
   exportAudit: [{ projectKey: string; from?: string; to?: string }, { filename: string; csv: string }];

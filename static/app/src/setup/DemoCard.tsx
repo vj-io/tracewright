@@ -70,6 +70,13 @@ export function DemoCard({ setup, onChanged }: { setup: SetupView; onChanged: ()
               <RelTime iso={seed.createdAt} />.
             </Text>
           </SectionMessage>
+          {seed.runsProcessing ? (
+            <SectionMessage appearance="information">
+              <Text as="p">
+                {`Still processing ${seed.runsProcessing} of the demo's bench runs. Until they finish, about 3 minutes, the figures on the project page are lower and climb as you reload.`}
+              </Text>
+            </SectionMessage>
+          ) : null}
           <Box>
             <Button appearance="primary" onClick={() => openReleasePage(seed.projectKey)}>
               {`Open ${seed.projectKey}`}
