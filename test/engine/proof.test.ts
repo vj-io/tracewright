@@ -121,6 +121,13 @@ describe('linkState (spec 7)', () => {
     expect(stateOf(verifies, [...baseEvidence, late], [rChange])).toEqual({ state: 'suspect', suspectChangeId: 'chg1' });
   });
 
+  it('a run that declares an older revision (bench covers) does not prove the current link, whatever its run time', () => {
+    const oldFirmware = run('old', 'pass', T2, { T: 1, R: 1 });
+    expect(stateOf(verifies, [...baseEvidence, oldFirmware], [rChange])).toEqual({ state: 'suspect', suspectChangeId: 'chg1' });
+    const current = run('new', 'pass', T2, { T: 1, R: 2 });
+    expect(stateOf(verifies, [...baseEvidence, current], [rChange])).toEqual({ state: 'proven', provenBy: current });
+  });
+
   it('a failing latest run makes the link failed whatever the revisions are', () => {
     expect(stateOf(verifies, [...baseEvidence, run('f', 'fail', T2, { T: 1, R: 2 })], [rChange]).state).toBe('failed');
     expect(stateOf(verifies, [...baseEvidence, run('f', 'fail', T2, { T: 1, R: 1 })], []).state).toBe('failed');

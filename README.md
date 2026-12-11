@@ -32,7 +32,27 @@ From the Custom UI running in mock mode against an in-memory copy of the demo sc
 
 **Rule engine.** `src/engine/` is TypeScript with no Forge imports. It normalises the issue summary and description, diffs the old and new text token by token, and classifies the edit. An edit is editorial only when every difference is a format change or a spelling fix. Anything else is semantic. A spelling fix is one word swapped for another one letter apart (one insertion, deletion, substitution or swap of neighbours) where exactly one of the two is an English word, as in "teh" to "the" or "alarn" to "alarm". Two English words one letter apart, such as "prescribe" and "proscribe" or "alarm" and "alarms", are a change of meaning. Two words that are not in the list (part codes, jargon) count as a spelling fix only when both have six or more letters. Numbers, units, comparators, modal verbs, negations, logic and direction words are never a spelling fix. The word list, `src/engine/words.json`, holds the headwords of Webster's Second New International Dictionary (1934, public domain) and their inflections and British spellings; `scripts/word-list.mjs` builds it on macOS. The rules that can fire are `NUMBER`, `NUMBER_WORD`, `UNIT`, `COMPARATOR`, `MODAL`, `NEGATION`, `LOGIC`, `DIRECTION`, `WORD_ADDED`, `WORD_REMOVED` and `WORD_CHANGED`. The rule that fired is shown next to the change. A semantic change raises the item's revision by one.
 
-**Proof follows evidence.** Evidence is a verification run, a confirmation by a person, or a baseline. Each piece records which revision of each item it covers. A link is proven when its latest evidence covers the current revision of both ends. A newer revision makes it suspect. A latest result of fail makes it failed. No evidence means unproven. The engine computes this as a pure function of revisions and evidence; the stored state is a cache. A passing run for the new text proves a link again without anyone clearing a flag. A run for old text does not.
+**Proof follows evidence.** Evidence is a verification run, a confirmation by a person, or a baseline. Each piece records which revision of each item it covers. A link is proven when its latest evidence covers the current revision of both ends. A newer revision makes it suspect. A latest result of fail makes it failed. No evidence means unproven. The engine computes this as a pure function of revisions and evidence; the stored state is a cache. A passing run for the new text proves a link again without anyone clearing a flag. A run for old text does not. A bench can name the revision of each item a run tested (`covers`, see "Evidence bench"); a run that names an older revision does not prove the link. Without `covers`, a run is taken to cover the revisions current at its run time.
+
+**Evidence bench.** A test bench posts runs to the URL shown in Setup, with the token in the `X-Tracewright-Token` header:
+
+```json
+{
+  "runs": [
+    {
+      "externalRunId": "bench-2026-12-19-0042",
+      "testKey": "VENT-15",
+      "result": "pass",
+      "runAt": "2026-12-19T06:12:00Z",
+      "summary": "Apnoea alarm raised at 28.4 s (limit 30 s)",
+      "reportUrl": "https://bench.example/reports/0042",
+      "covers": { "VENT-8": 2 }
+    }
+  ]
+}
+```
+
+A call carries 1 to 50 runs. `externalRunId` (at most 128 characters), `testKey` (a test Tracewright traces), `result` (`pass` or `fail`) and `runAt` (ISO 8601 with a zone, at most 5 minutes ahead) are required. `summary` (at most 1,000 characters), `reportUrl` (at most 1,024) and `covers` are optional. `covers` maps the issue key of each item the run tested to the revision it tested: 1 to 50 entries, each a whole number from 1 up to the item's current revision. The issue panel shows the current revision ("Revision 2"), and the items in MCP tool and Rovo action answers carry a `revision` (for example `explain-trace` for one issue). Without `covers`, the run covers the test and every item it verifies at their revisions at `runAt`. With `covers`, the declared revisions are kept as sent, the run counts only for the links to the items it names, and the test itself is taken at its revision at `runAt` unless `covers` names it. The answer is `{ "accepted": 1, "rejected": [] }`; a rejected run is listed with its `externalRunId` and a reason: `INVALID_RUN`, `INVALID_RUN_AT`, `RUN_AT_IN_FUTURE`, `SUMMARY_TOO_LONG`, `UNKNOWN_TEST`, `INVALID_COVERS` (not 1 to 50 issue keys with whole revisions of 1 or more) or `UNKNOWN_COVERS` (an item Tracewright does not trace, or a revision above the item's current one). A run sent again with the same test and `externalRunId` is accepted once.
 
 **Independence.** Links between requirements, controls and hazards are re-confirmed by a person with a note. The author of the latest semantic change on either end of the link is refused (`INDEPENDENCE_VIOLATION`). An admin can turn the rule off in Setup, and that change goes into the audit log.
 
@@ -98,8 +118,8 @@ Open `http://127.0.0.1:5173/` with URL parameters: `module` (`tw-proof-panel`, `
 
 | Command | Result at this commit |
 |---|---|
-| `npm test` | 313 tests in 27 files: 158 rule engine tests in 10 files, plus adapters, resolvers, consumers, actions, web trigger, seeder and scenario |
-| `npm --prefix static/app test` | 132 tests in 11 files (jsdom, mock bridge) |
+| `npm test` | 334 tests in 27 files: 170 rule engine tests in 10 files, plus adapters, resolvers, consumers, actions, web trigger, seeder and scenario |
+| `npm --prefix static/app test` | 133 tests in 11 files (jsdom, mock bridge) |
 | `npm run audit:claims`, `audit:names`, `audit:append-only` | Source checks: no claim words, canonical names, append-only audit |
 
 `test/backend/scenario.e2e.test.ts` runs the reference scenario in memory with fakes at the adapter boundary and the real seeder, consumers and resolvers: seed 95%, typo fix 95%, 20 s to 30 s 70%, bench runs 75%, a failing test fixed 83%, three confirmations by a second person 95%, one impact record comment in all. Fakes prove the code agrees with itself. The checks that need a real site are listed in `docs/spikes.md` under "Needs a live site to confirm".

@@ -90,6 +90,9 @@ export function BenchCard({ setup }: { setup: SetupView }) {
         <Box>
           <CopyButton text={curl} label="Copy command" />
         </Box>
+        <Text size="small" color="color.text.subtle">
+          {`To tie a run to the text it tested, add "covers": {"${setup.seed?.keyMap.R1 ?? 'VENT-8'}": 2} with the key of each item and the revision the run tested, as the item's issue panel shows it. A run for an older revision does not prove the link. Without covers, a run counts for the revisions current at its runAt.`}
+        </Text>
       </Stack>
 
       <Stack space="space.150">

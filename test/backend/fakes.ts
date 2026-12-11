@@ -59,6 +59,7 @@ export const fakeSql: typeof Sql = {
     if (a) db.artifacts.set(id, { ...a, deleted: true, updatedAt: at });
   }),
   getArtifacts: guarded((ids: string[]) => ids.flatMap((id) => (db.artifacts.has(id) ? [db.artifacts.get(id)!] : []))),
+  getArtifactsByKeys: guarded((keys: string[]) => [...db.artifacts.values()].filter((a) => keys.includes(a.issueKey) && live(a))),
   listProjects: guarded(() => {
     const seen = new Map<string, string>();
     for (const a of db.artifacts.values()) if (live(a)) seen.set(a.projectId, a.projectKey);

@@ -3,7 +3,7 @@
 // its SHA-256 is compared in constant time with bench:tokenHash, and failures say nothing.
 import type { WebTriggerRequest, WebTriggerResponse } from '@forge/api';
 import { getBenchTokenHash, getGraphConnection, getSettings } from '../adapters/kvs';
-import { appendAudit, findRunByExternalId, getArtifactByKey, insertEvidence } from '../adapters/sql';
+import { appendAudit, findRunByExternalId, getArtifactByKey, getArtifactsByKeys, insertEvidence } from '../adapters/sql';
 import type { EvidenceResult, EvidenceSource, GraphStatus } from '../adapters/sql';
 import { pushRecompute } from '../adapters/queue';
 import { newId, type IdGenerator } from '../lib/ids';
@@ -12,6 +12,7 @@ import { sha256Hex, tokensEqual } from '../lib/token';
 
 export const MAX_RUNS_PER_CALL = 50;
 export const MAX_SUMMARY_LENGTH = 1000;
+export const MAX_COVERS = 50;
 const MAX_FUTURE_MS = 5 * 60_000;
 const TOKEN_HEADER = 'x-tracewright-token';
 
@@ -33,12 +34,14 @@ export type RunInput = {
   runAt: string;
   /** The person who pressed "Simulate bench run"; null for the bench. */
   actorAccountId: string | null;
+  /** Issue id to the revision the run tested, as the bench declared it. */
+  covers?: Record<string, number>;
 };
 
 /**
  * Stores runs as evidence and queues one recompute event per new run. A run whose test and
- * external run id are already stored is skipped. `covers` stays empty: recompute stamps it with
- * the revisions current at run time.
+ * external run id are already stored is skipped. Without declared `covers`, recompute stamps
+ * the revisions current at run time; declared ones are kept as sent.
  */
 export async function recordRuns(runs: RunInput[], deps: Deps = defaultDeps): Promise<{ evidenceId: string; duplicate: boolean }[]> {
   const [settings, connection] = await Promise.all([getSettings(), getGraphConnection()]);
@@ -66,7 +69,7 @@ export async function recordRuns(runs: RunInput[], deps: Deps = defaultDeps): Pr
       externalRunId: run.externalRunId,
       reportUrl: run.reportUrl,
       summary: run.summary,
-      covers: {},
+      covers: run.covers ?? {},
       actorAccountId: run.actorAccountId,
       runAt: run.runAt,
       recordedAt,
@@ -146,6 +149,11 @@ export async function handleBenchIngest(request: WebTriggerRequest, deps: Deps):
         rejected.push({ externalRunId: checked.externalRunId, reason: 'UNKNOWN_TEST' });
         continue;
       }
+      const covers = checked.covers ? await coversById(checked.covers) : undefined;
+      if (covers === null) {
+        rejected.push({ externalRunId: checked.externalRunId, reason: 'UNKNOWN_COVERS' });
+        continue;
+      }
       valid.push({
         projectId: test.projectId,
         testIssueId: test.issueId,
@@ -157,6 +165,7 @@ export async function handleBenchIngest(request: WebTriggerRequest, deps: Deps):
         summary: checked.summary,
         runAt: toIso(new Date(checked.runAt)),
         actorAccountId: null,
+        ...(covers ? { covers } : {}),
       });
     }
     await recordRuns(valid, deps);
@@ -190,6 +199,21 @@ function parseRuns(body: string): unknown[] | string {
   return runs;
 }
 
+/**
+ * Declared covers keyed by issue id, or null when a key is not a live item or names a revision
+ * the item has not reached (that run would prove a later text it never tested).
+ */
+async function coversById(byKey: Record<string, number>): Promise<Record<string, number> | null> {
+  const items = new Map((await getArtifactsByKeys(Object.keys(byKey))).map((a) => [a.issueKey, a]));
+  const covers: Record<string, number> = {};
+  for (const [key, revision] of Object.entries(byKey)) {
+    const item = items.get(key);
+    if (!item || revision > item.revision) return null;
+    covers[item.issueId] = revision;
+  }
+  return covers;
+}
+
 type CheckedRun = {
   externalRunId: string;
   testKey: string;
@@ -197,7 +221,19 @@ type CheckedRun = {
   runAt: string;
   reportUrl: string | null;
   summary: string;
+  covers?: Record<string, number>;
 };
+
+const ISSUE_KEY_RE = /^[A-Z][A-Z0-9_]+-[1-9]\d*$/; // Jira: a project key of 2 or more characters, a number
+
+/** 1 to MAX_COVERS entries of issue key to a positive whole revision. */
+const validCovers = (c: unknown): c is Record<string, number> =>
+  typeof c === 'object' &&
+  c !== null &&
+  !Array.isArray(c) &&
+  Object.keys(c).length >= 1 &&
+  Object.keys(c).length <= MAX_COVERS &&
+  Object.entries(c).every(([key, rev]) => key.length <= 64 && ISSUE_KEY_RE.test(key) && Number.isSafeInteger(rev) && rev > 0);
 
 /** Field checks for one run. Column sizes come from the data model. */
 function checkRun(raw: unknown, now: Date): CheckedRun | Rejection {
@@ -219,6 +255,8 @@ function checkRun(raw: unknown, now: Date): CheckedRun | Rejection {
   if (Date.parse(r.runAt) > now.getTime() + MAX_FUTURE_MS) return reject('RUN_AT_IN_FUTURE');
   const summary = (r.summary as string | undefined) ?? '';
   if (summary.length > MAX_SUMMARY_LENGTH) return reject('SUMMARY_TOO_LONG');
+  const covers = r.covers ?? undefined; // null counts as absent, as for reportUrl
+  if (covers !== undefined && !validCovers(covers)) return reject('INVALID_COVERS');
   return {
     externalRunId,
     testKey: r.testKey,
@@ -226,5 +264,6 @@ function checkRun(raw: unknown, now: Date): CheckedRun | Rejection {
     runAt: r.runAt,
     reportUrl: (r.reportUrl as string | null | undefined) ?? null,
     summary,
+    ...(covers ? { covers } : {}),
   };
 }

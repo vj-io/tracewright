@@ -19,6 +19,7 @@ vi.mock('../../src/adapters/kvs', () => ({
 }));
 vi.mock('../../src/adapters/sql', () => ({
   getArtifactByKey: async (key: string) => m.artifacts.get(key),
+  getArtifactsByKeys: async (keys: string[]) => keys.flatMap((key) => m.artifacts.get(key) ?? []),
   findRunByExternalId: async (testIssueId: string, externalRunId: string) =>
     m.stored.find((e) => e.testIssueId === testIssueId && e.externalRunId === externalRunId),
   insertEvidence: async (e: any) => (m.stored.push(e), true),
@@ -28,7 +29,7 @@ vi.mock('../../src/adapters/queue', () => ({
   pushRecompute: async (events: any[]) => void m.pushes.push(events),
 }));
 
-import { MAX_RUNS_PER_CALL, handleBenchIngest } from '../../src/webtrigger/benchIngest';
+import { MAX_COVERS, MAX_RUNS_PER_CALL, handleBenchIngest } from '../../src/webtrigger/benchIngest';
 
 const TOKEN = 'bench-token-for-tests';
 const NOW = new Date('2026-12-19T06:15:00Z');
@@ -59,8 +60,8 @@ beforeEach(() => {
   counter = 0;
   m.tokenHash = sha256Hex(TOKEN);
   m.artifacts = new Map([
-    ['VENT-15', { issueId: '10015', issueKey: 'VENT-15', projectId: '10000', kind: 'test', deleted: false }],
-    ['VENT-8', { issueId: '10008', issueKey: 'VENT-8', projectId: '10000', kind: 'requirement', deleted: false }],
+    ['VENT-15', { issueId: '10015', issueKey: 'VENT-15', projectId: '10000', kind: 'test', deleted: false, revision: 1 }],
+    ['VENT-8', { issueId: '10008', issueKey: 'VENT-8', projectId: '10000', kind: 'requirement', deleted: false, revision: 2 }],
   ]);
   m.stored = [];
   m.audits = [];
@@ -152,6 +153,51 @@ describe('bench ingest: validation', () => {
       { externalRunId: 'a', reason: 'SUMMARY_TOO_LONG' },
       { externalRunId: 'b', reason: 'INVALID_RUN' },
     ]);
+  });
+});
+
+describe('bench ingest: covers', () => {
+  it('stores declared covers by issue id; null counts as absent', async () => {
+    const res = await handleBenchIngest(
+      post({ runs: [runOf({ externalRunId: 'c', covers: { 'VENT-8': 2, 'VENT-15': 1 } }), runOf({ externalRunId: 'n', covers: null })] }),
+      deps,
+    );
+    expect(JSON.parse(res.body!)).toEqual({ accepted: 2, rejected: [] });
+    expect(m.stored.map((e) => e.covers)).toEqual([{ '10008': 2, '10015': 1 }, {}]);
+  });
+
+  it('accepts a run for an older revision: stored as sent, so it cannot prove the current text', async () => {
+    await handleBenchIngest(post({ runs: [runOf({ covers: { 'VENT-8': 1 } })] }), deps);
+    expect(m.stored[0].covers).toEqual({ '10008': 1 });
+  });
+
+  it('rejects covers that are not 1 to 50 issue keys with positive whole revisions', async () => {
+    const bad = [{}, [], 'VENT-8', { 'vent-8': 2 }, { V: 2 }, { 'VENT-08': 2 }, { 'VENT-8': 0 }, { 'VENT-8': 1.5 }, { 'VENT-8': '2' }];
+    const tooMany = Object.fromEntries(Array.from({ length: MAX_COVERS + 1 }, (_, i) => [`VENT-${i + 1}`, 1]));
+    const runs = [...bad, tooMany].map((covers, i) => runOf({ externalRunId: `b${i}`, covers }));
+    const res = await handleBenchIngest(post({ runs }), deps);
+    expect(JSON.parse(res.body!)).toEqual({ accepted: 0, rejected: runs.map((r) => ({ externalRunId: r.externalRunId, reason: 'INVALID_COVERS' })) });
+    expect(m.stored).toHaveLength(0);
+  });
+
+  it('rejects covers naming an item Tracewright does not trace or a revision the item has not reached', async () => {
+    const fifty = Object.fromEntries(Array.from({ length: MAX_COVERS }, (_, i) => [`VENT-${i + 100}`, 1]));
+    const res = await handleBenchIngest(
+      post({
+        runs: [
+          runOf({ externalRunId: 'u', covers: { 'VENT-8': 2, 'VENT-99': 1 } }),
+          runOf({ externalRunId: 'a', covers: { 'VENT-8': 3 } }),
+          runOf({ externalRunId: 'f', covers: fifty }),
+        ],
+      }),
+      deps,
+    );
+    expect(JSON.parse(res.body!).rejected).toEqual([
+      { externalRunId: 'u', reason: 'UNKNOWN_COVERS' },
+      { externalRunId: 'a', reason: 'UNKNOWN_COVERS' },
+      { externalRunId: 'f', reason: 'UNKNOWN_COVERS' },
+    ]);
+    expect(m.stored).toHaveLength(0);
   });
 });
 

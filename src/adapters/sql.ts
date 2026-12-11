@@ -238,6 +238,14 @@ export async function getArtifacts(issueIds: string[]): Promise<ArtifactRecord[]
   return rows.map(toArtifact);
 }
 
+/** Live artifacts with the given issue keys. */
+export async function getArtifactsByKeys(issueKeys: string[]): Promise<ArtifactRecord[]> {
+  const unique = [...new Set(issueKeys)];
+  if (unique.length === 0) return [];
+  const rows = await select(`SELECT ${ARTIFACT_COLUMNS} FROM tw_artifact WHERE issue_key IN (${marks(unique.length)}) AND deleted = 0`, unique);
+  return rows.map(toArtifact);
+}
+
 export type ProjectRef = { projectId: string; projectKey: string };
 
 /** Projects with at least one live artifact. */

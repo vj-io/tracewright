@@ -221,6 +221,24 @@ describe('recompute: evidence events', () => {
     expect(db.audit.filter((a) => a.action === 'LINK_STATE_CHANGED').at(-1)!.detail).toMatchObject({ to: 'proven', evidenceId: late.evidenceId });
   });
 
+  it('keeps covers the bench declared and adds only the test: a run for the old text does not re-prove the link', async () => {
+    await smallGraph();
+    at('2026-12-19T06:02:11Z');
+    editDescription('VENT-3', 'within 20 s', 'within 30 s', 'marco');
+    await recompute(issueEvent(ids.R1, 'marco'));
+    at('2026-12-19T06:15:00Z');
+    const base = { projectId: '10000', testIssueId: ids.T1, testKey: 'VENT-4', source: 'bench' as const, reportUrl: null, summary: 'ok', actorAccountId: null };
+    const [old] = await recordRuns([{ ...base, result: 'pass', externalRunId: 'old-firmware', runAt: '2026-12-19T06:12:00Z', covers: { [ids.R1]: 1 } }]);
+    for (const e of queued.splice(0).filter((q) => q.queue === 'tw-recompute')) await recompute({ body: e.body });
+    expect(db.evidence.get(old.evidenceId)!.covers).toEqual({ [ids.T1]: 1, [ids.R1]: 1 });
+    expect(linkBetween('T1', 'R1')).toMatchObject({ state: 'suspect' });
+
+    const [fresh] = await recordRuns([{ ...base, result: 'pass', externalRunId: 'new-firmware', runAt: '2026-12-19T06:13:00Z', covers: { [ids.R1]: 2 } }]);
+    for (const e of queued.splice(0).filter((q) => q.queue === 'tw-recompute')) await recompute({ body: e.body });
+    expect(db.evidence.get(fresh.evidenceId)!.covers).toEqual({ [ids.T1]: 1, [ids.R1]: 2 });
+    expect(linkBetween('T1', 'R1')).toMatchObject({ state: 'proven', provenByEvidenceId: fresh.evidenceId });
+  });
+
   it('queues a graph sync for a run waiting to be published', async () => {
     await smallGraph();
     kv.set('graph:connection', { connectionId: 'c', connectedAt: '2026-12-19T05:00:00Z' });

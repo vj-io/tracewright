@@ -173,6 +173,7 @@ describe('SQL adapter', () => {
     await db.listAudit(EVIL, { action: EVIL, from: '2026-12-01T00:00:00Z', to: '2026-12-31T00:00:00Z', limit: 10 });
 
     await db.getArtifacts([EVIL, 'b']);
+    await db.getArtifactsByKeys([EVIL, 'b']);
     await db.listProjects();
     await db.getProjectByKey(EVIL);
     await db.listLinksTouchingProject(EVIL);
@@ -182,7 +183,7 @@ describe('SQL adapter', () => {
     await db.listEvidenceByIds([EVIL]);
     await db.listImpacts([EVIL]);
 
-    expect(prepared.length).toBe(38);
+    expect(prepared.length).toBe(39);
     for (const { query, params } of prepared) {
       expect(query, query).not.toContain(EVIL);
       expect(placeholders(query), query).toBe(params.length);
