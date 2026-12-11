@@ -61,6 +61,7 @@ const handlers: Handlers = {
     return r ? ok(r) : fail('NOT_FOUND', 'This link no longer exists.');
   },
   getReadiness: (p, q) => ok(S.readiness(q, state, p.fixVersion)),
+  listTraceLinks: (_p, q) => ok(q.flags.has('empty') ? [] : S.allLinks(q, state)),
   getPlan: (_p, q) => ok(S.plan(q, state)),
   createTasks: (_p, q) => {
     const items = S.plan(q, state);

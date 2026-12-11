@@ -32,6 +32,7 @@ export const RESOLVER_NAMES = [
   'listAudit',
   'listVersions',
   'listProjects',
+  'listTraceLinks',
 ] as const satisfies readonly ResolverName[];
 
 // Fails to compile if a resolver in the shared ResolverMap is missing above.

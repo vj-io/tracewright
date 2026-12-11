@@ -106,7 +106,8 @@
     "exportAudit",
     "listAudit",
     "listVersions",
-    "listProjects"
+    "listProjects",
+    "listTraceLinks"
   ],
   "tables": [
     "tw_artifact",
