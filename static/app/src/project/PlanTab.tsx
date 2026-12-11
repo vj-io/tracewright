@@ -18,7 +18,7 @@ import { useResolver } from '../hooks';
 export function teamBannerText(team: TeamContext): string | null {
   switch (team.status) {
     case 'ok':
-      return `Reviewers suggested from team ${team.teams.map((t) => t.name).join(', ')} (Teamwork Graph).`;
+      return `Reviewers suggested from ${team.teams.length > 1 ? 'teams' : 'team'} ${team.teams.map((t) => t.name).join(', ')} (Teamwork Graph).`;
     case 'empty':
       return 'No team is linked to this space. Suggesting item owners.';
     case 'unavailable':

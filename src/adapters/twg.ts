@@ -96,13 +96,14 @@ export async function getTeamContext(input: TeamContextInput): Promise<TeamConte
       const owner = await run(QUERIES.userTeams, { userId: input.ownerAri });
       teams = nodesOf(owner.atlassianUserInTeams, 'AtlassianTeam');
     }
-    const teamList = teams.map((t) => ({ id: t.id, name: t.displayName ?? t.id }));
+    // Only the teams whose members are read; they are the ones the banner names.
+    const teamList = teams.slice(0, MAX_TEAMS_FOR_MEMBERS).map((t) => ({ id: t.id, name: t.displayName ?? t.id }));
     if (teamList.length === 0) {
       return result('empty', { reason: 'No teams are linked to this space, or a graph scope was not granted.' });
     }
 
     const accountIds: string[] = [];
-    for (const team of teamList.slice(0, MAX_TEAMS_FOR_MEMBERS)) {
+    for (const team of teamList) {
       const data = await run(QUERIES.teamMembers, { teamAri: team.id });
       for (const u of nodesOf(data.atlassianTeamMembers, 'AtlassianUser')) {
         const accountId = u.id.slice(u.id.lastIndexOf('/') + 1);

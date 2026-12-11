@@ -18,6 +18,14 @@ describe('teamBannerText', () => {
     expect(teamBannerText(team('ok', [{ id: 't1', name: 'Device Safety' }]))).toBe(
       'Reviewers suggested from team Device Safety (Teamwork Graph).',
     );
+    expect(
+      teamBannerText(
+        team('ok', [
+          { id: 't1', name: 'Device Safety' },
+          { id: 't2', name: 'Firmware' },
+        ]),
+      ),
+    ).toBe('Reviewers suggested from teams Device Safety, Firmware (Teamwork Graph).');
     expect(teamBannerText(team('empty'))).toBe('No team is linked to this space. Suggesting item owners.');
     expect(teamBannerText(team('unavailable'))).toBe(
       'Teamwork Graph is unavailable right now. Suggesting item owners.',

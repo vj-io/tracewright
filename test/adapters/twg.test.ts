@@ -96,7 +96,8 @@ describe('Teamwork Graph adapter', () => {
     );
     const ctx = await getTeamContext({ spaceAri: 'a', now });
     expect(ctx.status).toBe('ok');
-    expect(ctx.teams).toHaveLength(25);
+    // Only the teams whose members were read are named in the banner.
+    expect(ctx.teams.map((t) => t.name)).toEqual(['Team 0', 'Team 1', 'Team 2', 'Team 3']);
     expect(ctx.members).toEqual([{ accountId: 'acc-1', displayName: 'acc-1' }]);
     expect(graph.sent.length).toBeLessThanOrEqual(TWG_MAX_CALLS_PER_VIEW);
   });
