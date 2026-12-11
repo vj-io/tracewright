@@ -96,7 +96,11 @@ describe('summaries', () => {
     expect(res.summary).toBe('Release 2.4.0 of VENT is 70% proven and not ready: 6 suspect links and 1 coverage gap.');
     expect(res.readiness).toMatchObject({ percent: 70, counts: { units: 24, proven: 17, suspect: 6, failed: 0, unproven: 1 } });
     const blocker = res.readiness.blockers.find((b: any) => b.from.issueKey === 'VENT-15');
-    expect(blocker).toMatchObject({ state: 'suspect', suspectSince: { at: '2026-12-19T06:02:11Z' }, to: { issueKey: 'VENT-8', revision: 2 } });
+    expect(blocker).toMatchObject({
+      state: 'suspect',
+      suspectSince: { at: '2026-12-19T06:02:11Z', issueKey: 'VENT-8', revision: 2 },
+      to: { issueKey: 'VENT-8', revision: 2 },
+    });
   });
 
   it('names the change, the cone and the plan', async () => {

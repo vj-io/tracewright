@@ -40,8 +40,8 @@ export type RunInput = {
 
 /**
  * Stores runs as evidence and queues one recompute event per new run. A run whose test and
- * external run id are already stored is skipped. Without declared `covers`, recompute stamps
- * the revisions current at run time; declared ones are kept as sent.
+ * external run id are already stored is skipped. Without declared `covers`, recompute stamps the
+ * revisions the test was written for (engine spec 6); declared ones are kept as sent.
  */
 export async function recordRuns(runs: RunInput[], deps: Deps = defaultDeps): Promise<{ evidenceId: string; duplicate: boolean }[]> {
   const [settings, connection] = await Promise.all([getSettings(), getGraphConnection()]);

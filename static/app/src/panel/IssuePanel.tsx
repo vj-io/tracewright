@@ -266,12 +266,20 @@ function PanelSkeleton() {
 /** Said next to a run that did not come from a real bench or CI job. */
 const RUN_SOURCE: Record<string, string> = { bench: '', manual: '', simulated: ' (simulated from Setup)', seed: ' (demo data)' };
 
-const ATTEST_LABEL = (l: LinkView) => (l.type === 'verifies' ? 'Record manual re-verification' : 'Confirm link');
+const ATTEST_LABEL = 'Confirm link';
 
 function ProvenBy({ link }: { link: LinkView }) {
   const p = link.provenBy;
-  if (link.state === 'suspect' && link.suspectSince && !p)
-    return <Text size="small"><RelTime iso={link.suspectSince.at} prefix="Suspect since " /></Text>;
+  const s = link.suspectSince;
+  if (link.state === 'suspect' && s && !p)
+    return (
+      <Stack space="space.0">
+        <Text size="small">{s.issueKey && s.revision ? `Needs proof for ${s.issueKey} revision ${s.revision}` : 'Needs new proof'}</Text>
+        <Text size="small" color="color.text.subtle">
+          <RelTime iso={s.at} prefix="Changed " />
+        </Text>
+      </Stack>
+    );
   if (!p) return <Text size="small" color="color.text.subtle">No evidence yet</Text>;
   const what =
     p.kind === 'attestation'
@@ -336,7 +344,7 @@ export function LinksTable({ links, onChanged }: { links: LinkView[]; onChanged:
                 <TermHelp terms={['proven', 'suspect', 'failed', 'unproven']} />
               </Inline>
             </th>
-            <th>Proven by</th>
+            <th>Evidence</th>
             <th className="tw-action">Action</th>
           </tr>
         </thead>
@@ -361,7 +369,7 @@ export function LinksTable({ links, onChanged }: { links: LinkView[]; onChanged:
                   <Stack space="space.050" alignInline="start">
                     {l.state !== 'proven' ? (
                       <Button spacing="compact" onClick={() => setAttesting(l)}>
-                        {ATTEST_LABEL(l)}
+                        {ATTEST_LABEL}
                       </Button>
                     ) : null}
                     {l.provenBy ? (
@@ -420,7 +428,7 @@ function AttestModal({
   onDone: () => void;
 }) {
   const [note, setNote] = useState('');
-  const label = ATTEST_LABEL(link);
+  const label = ATTEST_LABEL;
   const linkText = `${link.from.redacted ? 'Hidden item' : link.from.issueKey} ${link.type} ${link.to.redacted ? 'Hidden item' : link.to.issueKey}`;
   return (
     <ConfirmModal
@@ -441,7 +449,7 @@ function AttestModal({
     >
       <Text as="p">
         {link.type === 'verifies'
-          ? `Tracewright will record that you re-verified "${linkText}" by hand against the current revisions. The link turns proven, and your name, the time and your note go into the audit log.`
+          ? `Tracewright will record that you confirmed "${linkText}" for the current revisions: you ran the test by hand, or checked that it still covers the changed text. The link turns proven, and your name, the time and your note go into the audit log.`
           : `Tracewright will record that you confirmed "${linkText}" still holds for the current revisions. The link turns proven, and your name, the time and your note go into the audit log.`}
       </Text>
       <Stack space="space.050">

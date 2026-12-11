@@ -77,9 +77,20 @@ describe('revisionAt (spec 5)', () => {
 });
 
 describe('stamping covers (spec 6)', () => {
-  it('a run covers the test and each target at its revision at run time, so a late report cannot prove new text', () => {
-    expect(stampCovers('T', ['R', 'X'], T0, [rChange])).toEqual({ T: 1, R: 1, X: 1 });
-    expect(stampCovers('T', ['R', 'X'], T2, [rChange])).toEqual({ T: 1, R: 2, X: 1 });
+  const linked = (at: string) => [{ id: 'R', linkedAt: at }, { id: 'X', linkedAt: at }];
+  const tChange = (createdAt: string) => change({ id: 'tchg', artifactId: 'T', createdAt });
+
+  it('stamps the test at run time and each target at the revision the test was written for', () => {
+    // A late report: run time before the change.
+    expect(stampCovers('T', linked(T0), T0, [rChange])).toEqual({ T: 1, R: 1, X: 1 });
+    // A re-run after R changed, of a test nobody updated: R stays at the revision the test was written for.
+    expect(stampCovers('T', linked(T0), T2, [rChange])).toEqual({ T: 1, R: 1, X: 1 });
+    // The test changed in meaning after R changed: the run covers R's new text.
+    expect(stampCovers('T', linked(T0), T3, [rChange, tChange(T2)])).toEqual({ T: 2, R: 2, X: 1 });
+    // The test changed before R did: still written for R's old text.
+    expect(stampCovers('T', linked(T0), T3, [rChange, tChange('2026-12-01T12:00:00Z')])).toEqual({ T: 2, R: 1, X: 1 });
+    // The link was made after R changed: whoever linked them took the test to cover the current text.
+    expect(stampCovers('T', linked(T2), T3, [rChange])).toEqual({ T: 1, R: 2, X: 1 });
   });
 
   it('an attestation or baseline covers both ends at their current revisions', () => {
@@ -110,14 +121,20 @@ describe('linkState (spec 7)', () => {
     expect(stateOf(implementsLink, baseEvidence, [editorial]).state).toBe('proven');
   });
 
-  it('a passing run after the change re-proves the verifies link by itself; the design link stays suspect', () => {
-    const fresh = run('run1', 'pass', T2, stampCovers('T', ['R'], T2, [rChange]));
-    expect(stateOf(verifies, [...baseEvidence, fresh], [rChange])).toEqual({ state: 'proven', provenBy: fresh });
-    expect(stateOf(implementsLink, [...baseEvidence, fresh], [rChange]).state).toBe('suspect');
+  it('a passing run of a test updated after the change re-proves the verifies link; the design link stays suspect', () => {
+    const tUpdate = change({ id: 'tchg', artifactId: 'T', createdAt: T2 });
+    const fresh = run('run1', 'pass', T3, stampCovers('T', [{ id: 'R', linkedAt: T0 }], T3, [rChange, tUpdate]));
+    expect(stateOf(verifies, [...baseEvidence, fresh], [rChange, tUpdate])).toEqual({ state: 'proven', provenBy: fresh });
+    expect(stateOf(implementsLink, [...baseEvidence, fresh], [rChange, tUpdate]).state).toBe('suspect');
+  });
+
+  it('a passing re-run of a test nobody updated after the change does not re-prove it', () => {
+    const rerun = run('rerun', 'pass', T2, stampCovers('T', [{ id: 'R', linkedAt: T0 }], T2, [rChange]));
+    expect(stateOf(verifies, [...baseEvidence, rerun], [rChange])).toEqual({ state: 'suspect', suspectChangeId: 'chg1' });
   });
 
   it('a passing run whose run time is before the change does not, even when recorded after it', () => {
-    const late = run('late', 'pass', T0, stampCovers('T', ['R'], T0, [rChange]), T2);
+    const late = run('late', 'pass', T0, stampCovers('T', [{ id: 'R', linkedAt: T0 }], T0, [rChange]), T2);
     expect(stateOf(verifies, [...baseEvidence, late], [rChange])).toEqual({ state: 'suspect', suspectChangeId: 'chg1' });
   });
 

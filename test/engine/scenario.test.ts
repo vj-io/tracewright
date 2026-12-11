@@ -21,7 +21,7 @@ import {
   type Evidence,
   type Link,
 } from '../../src/engine';
-import { adf, loadSeed, PROJECT_ID, refOf, seedEvidence, VERSION } from './seed';
+import { adf, loadSeed, PROJECT_ID, REGISTERED_AT, refOf, seedEvidence, VERSION } from './seed';
 
 const expected = names.scenarioExpected;
 
@@ -66,13 +66,17 @@ function ledger() {
     return { change, ...result };
   }
 
-  /** The bench posts a run; recompute stamps covers at run time. */
-  function run(test: string, result: 'pass' | 'fail', runAt: string) {
+  /**
+   * The bench posts a run. With `declared` it names the revisions it tested (`covers`), the current ones;
+   * without, recompute stamps the revisions the test was written for (all links were made at seed time).
+   */
+  function run(test: string, result: 'pass' | 'fail', runAt: string, declared = true) {
     const testId = s.id[test];
     const targets = s.links.filter((l) => l.type === 'verifies' && l.from === testId).map((l) => l.to);
-    const e: Evidence = {
-      id: `run-${test}-${runAt}`, kind: 'run', testId, result, covers: stampCovers(testId, targets, runAt, changes), runAt, recordedAt: runAt,
-    };
+    const covers = declared
+      ? Object.fromEntries([testId, ...targets].map((id) => [id, revisionOf(id)]))
+      : stampCovers(testId, targets.map((id) => ({ id, linkedAt: REGISTERED_AT })), runAt, changes);
+    const e: Evidence = { id: `run-${test}-${runAt}`, kind: 'run', testId, result, covers, runAt, recordedAt: runAt };
     evidence.push(e);
     return e;
   }
@@ -143,6 +147,13 @@ describe('reference scenario (PRD section 7, gate G1)', () => {
     const first = selectTasks(plan, new Set());
     const again = selectTasks(plan, new Set(first.create.map((p) => p.key)));
     expect([first.create.length, again.create.length, again.skipped]).toEqual([6, 0, 6]); // W1: 6 tasks, not 12
+  });
+
+  it('a re-run of T1, unchanged since R1 changed, that names no revision proves nothing: still 70%', () => {
+    const rerun = L.run('T1', 'pass', '2026-12-19T06:10:00Z', false);
+    expect(rerun.covers).toEqual({ [L.s.id.T1]: 1, [L.s.id.R1]: 1 });
+    expect(L.states().get(L.linkOf('T1', 'R1').id)).toBe('suspect');
+    expect(L.readiness().percent).toBe(expected.afterR1Change.percent);
   });
 
   it('step 3, T1 pass, T2 pass, T8 fail after the change: 18 proven, 3 suspect, 2 failed, 75%', () => {

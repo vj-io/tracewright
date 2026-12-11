@@ -110,7 +110,9 @@ describe('panel content', () => {
     expect(await screen.findByText(/6 links suspect/)).toBeTruthy();
     expect(screen.getByText('20 → 30')).toBeTruthy();
     expect(screen.getAllByText('Suspect').length).toBeGreaterThanOrEqual(6);
-    expect(screen.getAllByRole('button', { name: 'Confirm link' })).toHaveLength(3);
+    // Every non-proven link, test links included, has the same Confirm link button, and says which text needs proof.
+    expect(screen.getAllByRole('button', { name: 'Confirm link' })).toHaveLength(6);
+    expect(screen.getAllByText('Needs proof for VENT-8 revision 2')).toHaveLength(6);
   });
 
   it('editorial change: notice and Escalate to semantic', async () => {

@@ -91,14 +91,14 @@ export function BenchCard({ setup }: { setup: SetupView }) {
           <CopyButton text={curl} label="Copy command" />
         </Box>
         <Text size="small" color="color.text.subtle">
-          {`To tie a run to the text it tested, add "covers": {"${setup.seed?.keyMap.R1 ?? 'VENT-8'}": 2} with the key of each item and the revision the run tested, as the item's issue panel shows it. A run for an older revision does not prove the link. Without covers, a run counts for the revisions current at its runAt.`}
+          {`To tie a run to the text it tested, add "covers": {"${setup.seed?.keyMap.R1 ?? 'VENT-8'}": 2} with the key of each item and the revision the run tested, as the item's issue panel shows it. A run for an older revision does not prove the link. Without covers, a run counts for the text its test was written for, so a re-run of a test nobody updated after a change does not prove the new revision.`}
         </Text>
       </Stack>
 
       <Stack space="space.150">
         <SubHeading>Simulate bench run</SubHeading>
         <Text size="small" color="color.text.subtle">
-          For the demo project only. Records a run as the bench would, and every screen marks it as simulated.
+          For the demo project only. Records a run of the current text, as a bench that names the revisions it tested, and every screen marks it as simulated.
         </Text>
         <Inline space="space.300" alignBlock="start" shouldWrap rowSpace="space.150">
           <Stack space="space.050">

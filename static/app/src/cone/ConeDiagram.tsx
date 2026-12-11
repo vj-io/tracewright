@@ -211,11 +211,11 @@ export function ConeLegend() {
         </Inline>
         <Inline space="space.075" alignBlock="center">
           <Badge n={1} exposed={false} />
-          <Text size="small">Directly affected (ring 1)</Text>
+          <Text size="small">Directly affected</Text>
         </Inline>
         <Inline space="space.075" alignBlock="center">
           <Badge n={2} exposed />
-          <Text size="small">Indirect, unchanged (ring 2)</Text>
+          <Text size="small">Further out, not directly linked</Text>
         </Inline>
       </Inline>
     </Stack>

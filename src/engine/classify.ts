@@ -32,10 +32,46 @@ const CLASSES = [
 
 const isNumber = (token: string | undefined) => token !== undefined && NUMBER_RE.test(token);
 
-/** Lower-cased tokens: numbers, words and protected symbols (spec 4.1). */
+// A unit written out or abbreviated another way, right after a number, reads as its short form, so "20 seconds"
+// and "20 s" are the same tokens (a format change). Only units: "the" or "a" before a noun is not normalised.
+const UNIT_ALIASES: Record<string, string> = Object.fromEntries(
+  (
+    [
+      ['s', 'second seconds sec secs'],
+      ['ms', 'millisecond milliseconds msec msecs'],
+      ['min', 'minute minutes mins'],
+      ['h', 'hour hours hr hrs'],
+      ['hz', 'hertz'],
+      ['khz', 'kilohertz'],
+      ['v', 'volt volts'],
+      ['mv', 'millivolt millivolts'],
+      ['a', 'amp amps ampere amperes'],
+      ['ma', 'milliamp milliamps milliampere milliamperes'],
+      ['w', 'watt watts'],
+      ['pa', 'pascal pascals'],
+      ['kpa', 'kilopascal kilopascals'],
+      ['l', 'litre litres liter liters'],
+      ['ml', 'millilitre millilitres milliliter milliliters'],
+      ['mm', 'millimetre millimetres millimeter millimeters'],
+      ['cm', 'centimetre centimetres centimeter centimeters'],
+      ['m', 'metre metres meter meters'],
+      ['kg', 'kilogram kilograms'],
+      ['g', 'gram grams'],
+      ['mg', 'milligram milligrams'],
+      ['µg', 'microgram micrograms mcg'],
+      ['db', 'decibel decibels'],
+      ['j', 'joule joules'],
+      ['n', 'newton newtons'],
+      ['%', 'percent'],
+    ] as const
+  ).flatMap(([unit, names]) => names.split(' ').map((n) => [n, unit.normalize('NFKC')])),
+);
+
+/** Lower-cased tokens: numbers, words and protected symbols (spec 4.1); a unit after a number in its short form. */
 export function tokenize(text: string): string[] {
   const lower = normalizeText(text).toLowerCase();
-  return Array.from(lower.matchAll(TOKEN_RE), (m) => m[0].replace('−', '-'));
+  const tokens = Array.from(lower.matchAll(TOKEN_RE), (m) => m[0].replace('−', '-'));
+  return tokens.map((t, i) => (Object.hasOwn(UNIT_ALIASES, t) && isNumber(tokens[i - 1]) ? UNIT_ALIASES[t] : t));
 }
 
 // Protected classes of tokens[i]. A unit word counts only right after a number, so the
@@ -138,13 +174,11 @@ const isWord = (word: string) => (english ??= new Set(`${WORDS} ${MODERN}`.split
 const ALPHA_RE = /^\p{L}+$/u;
 // One word swapped for another one edit away. A real word and a non-word is a typo ("teh" → "the"),
 // at any length of 2 or more letters. Two real words are a change of meaning ("prescribe" →
-// "proscribe", "alarm" → "alarms"). Two words the list does not know (codes, jargon) count as a
-// typo only when both have 6 or more letters.
+// "proscribe", "alarm" → "alarms"). So are two words the list does not know: drug names, codes and
+// jargon ("Celebrex" → "Cerebrex" names a different drug).
 function isSpellingPair(x: string, y: string): boolean {
   if (!ALPHA_RE.test(x) || !ALPHA_RE.test(y) || editDistance(x, y) !== 1) return false;
-  const shortest = Math.min([...x].length, [...y].length);
-  const real = Number(isWord(x)) + Number(isWord(y));
-  return real === 1 ? shortest >= 2 : real === 0 && shortest >= 6;
+  return Number(isWord(x)) + Number(isWord(y)) === 1 && Math.min([...x].length, [...y].length) >= 2;
 }
 
 function hit(rule: string, op: Op): RuleHit {

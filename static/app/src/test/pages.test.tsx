@@ -27,14 +27,13 @@ describe('App routing', () => {
 });
 
 describe('setup page', () => {
-  it('shows the five cards, tagged Required or Optional, and the footer', async () => {
+  it('shows the five cards, each tagged Optional, and the footer', async () => {
     mockUrl('module=tw-setup-page&step=5');
     render(<App />);
     for (const title of ['Demo data', 'Trace model', 'Evidence bench', 'Teamwork Graph', 'Health'])
       expect(await screen.findByRole('heading', { name: title })).toBeTruthy();
-    const demo = screen.getByRole('heading', { name: 'Demo data' }).closest('section')!;
-    expect(within(demo).getByText('Required')).toBeTruthy();
-    expect(screen.getAllByText('Optional')).toHaveLength(4);
+    expect(screen.queryByText('Required')).toBeNull();
+    expect(screen.getAllByText('Optional')).toHaveLength(5);
     expect(screen.getByText(FOOTER)).toBeTruthy();
   });
 

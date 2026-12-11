@@ -68,7 +68,7 @@ describe('rules (spec 4.3)', () => {
   });
 
   // A typo of a real word is SPELLING at any length; two real words are a change of meaning;
-  // two words the English list does not know (jargon, codes) are SPELLING only at 6+ letters.
+  // two words the English list does not know (drug names, jargon, codes) are a change of meaning too.
   it.each([
     ['raise teh alarm', 'raise the alarm', 'editorial', 'SPELLING'],
     ['raise the alarn', 'raise the alarm', 'editorial', 'SPELLING'],
@@ -79,7 +79,8 @@ describe('rules (spec 4.3)', () => {
     ['raise the alarm', 'raise the alarms', 'semantic', 'WORD_CHANGED'],
     ['alarm within 20 s', 'alarm within 30 s', 'semantic', 'NUMBER'],
     ['It shall alarm.', 'It should alarm.', 'semantic', 'MODAL'],
-    ['send the pneumod frame', 'send the pneumad frame', 'editorial', 'SPELLING'],
+    ['send the pneumod frame', 'send the pneumad frame', 'semantic', 'WORD_CHANGED'],
+    ['Do not give Celebrex.', 'Do not give Cerebrex.', 'semantic', 'WORD_CHANGED'],
     ['send the vxq frame', 'send the vxr frame', 'semantic', 'WORD_CHANGED'],
     ['The pump is online.', 'The pump is inline.', 'semantic', 'WORD_CHANGED'],
     ['Open the app.', 'Open the apt.', 'semantic', 'WORD_CHANGED'],
@@ -88,6 +89,23 @@ describe('rules (spec 4.3)', () => {
     const r = classify(before, after);
     expect(r.classification).toBe(classification);
     expect(r.reasons.map((h) => h.rule)).toEqual([rule]);
+  });
+
+  it.each([
+    ['alarm within 20 s', 'alarm within 20 seconds'],
+    ['alarm within 20 sec', 'alarm within 20 s'],
+    ['give 5 milligrams', 'give 5 mg'],
+    ['a 500 ml bag', 'a 500 millilitres bag'],
+    ['within 10 %', 'within 10 percent'],
+  ])('a unit written another way after a number is a format change: %s → %s', (before, after) => {
+    expect(classify(before, after)).toEqual({ classification: 'editorial', reasons: [{ rule: 'FORMAT_ONLY' }] });
+  });
+
+  it('a unit word not after a number, a changed unit, or an added article is still semantic', () => {
+    expect(classify('alarm within 20 s', 'alarm within 20 min').classification).toBe('semantic');
+    expect(classify('alarm within 20 seconds', 'alarm within 20 minutes').classification).toBe('semantic');
+    expect(classify('the seconds count', 'the s count').classification).toBe('semantic');
+    expect(classify('shows pressure', 'shows the pressure').classification).toBe('semantic');
   });
 
   it('a typo needs 2 or more letters on both sides', () => {
@@ -160,11 +178,11 @@ describe('conservative choices beyond the spec (rule 11: when unsure, semantic)'
 
 describe('project protected terms (bonus B3)', () => {
   it('turn a would-be spelling fix into a semantic WORD_CHANGED', () => {
-    expect(classify('Run the Ventrax self-test.', 'Run the Ventrix self-test.').classification).toBe('editorial');
-    const r = classify('Run the Ventrax self-test.', 'Run the Ventrix self-test.', { protectedTerms: ['Ventrax'] });
+    expect(classify('Connect the Pulsr sensor.', 'Connect the Pulse sensor.').classification).toBe('editorial');
+    const r = classify('Connect the Pulsr sensor.', 'Connect the Pulse sensor.', { protectedTerms: ['Pulsr'] });
     expect(r).toEqual({
       classification: 'semantic',
-      reasons: [{ rule: 'WORD_CHANGED', before: 'ventrax', after: 'ventrix' }],
+      reasons: [{ rule: 'WORD_CHANGED', before: 'pulsr', after: 'pulse' }],
     });
   });
 
@@ -181,12 +199,12 @@ describe('bounds (spec 12)', () => {
   });
 
   it(`a diff table above ${MAX_DIFF_CELLS} cells is semantic without a diff (memory bound)`, () => {
-    // 2,001 separate spelling fixes in 18,009 characters: editorial by the rules, but the table
-    // would need 4,003² cells. Below the bound the same pattern stays editorial.
-    const before = 'abcdef x '.repeat(2001);
-    const after = 'abcdeg x '.repeat(2001);
+    // 2,001 separate spelling fixes in 16,008 characters: editorial by the rules, but the table
+    // would need 4,002² cells. Below the bound the same pattern stays editorial.
+    const before = 'alarn x '.repeat(2001);
+    const after = 'alarm x '.repeat(2001);
     expect(before.length).toBeLessThan(MAX_DIFF_CHARS);
     expect(classify(before, after)).toEqual({ classification: 'semantic', reasons: [{ rule: 'WORD_CHANGED' }] });
-    expect(classify('abcdef x '.repeat(50), 'abcdeg x '.repeat(50)).classification).toBe('editorial');
+    expect(classify('alarn x '.repeat(50), 'alarm x '.repeat(50)).classification).toBe('editorial');
   });
 });

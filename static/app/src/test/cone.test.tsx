@@ -230,8 +230,8 @@ describe('ConeView', () => {
   it('explains the impact score and names both rings in the legend', () => {
     render(<ConeView cone={coneAt('step=2')} />);
     expect(screen.getByLabelText('Impact score 72.9. Weighted by hazard severity and reach; higher means more to re-verify.')).toBeTruthy();
-    expect(screen.getByText('Directly affected (ring 1)')).toBeTruthy();
-    expect(screen.getByText('Indirect, unchanged (ring 2)')).toBeTruthy();
+    expect(screen.getByText('Directly affected')).toBeTruthy();
+    expect(screen.getByText('Further out, not directly linked')).toBeTruthy();
     expect(screen.getByText('9 items reached: 6 directly affected, 3 indirect.')).toBeTruthy();
   });
 

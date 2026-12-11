@@ -29,7 +29,7 @@ export function DemoCard({ setup, onChanged }: { setup: SetupView; onChanged: ()
   const running = job?.state === 'running';
 
   return (
-    <Card title="Demo data" need="required">
+    <Card title="Demo data" need="optional">
       <Text as="p">
         The VX-200 demo is a small, fictional ventilator software project: 3 hazards, 4 risk controls, 7 requirements and 9
         tests, linked to each other, with a passing bench run on every test.

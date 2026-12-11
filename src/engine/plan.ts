@@ -53,10 +53,15 @@ export function buildPlan(input: PlanInput): PlanEntry[] {
     // The same changes the independence rule looks at, so the plan never proposes someone it would refuse.
     const latest = latestChangesOnLink(link, input.changes);
     const change = latest[0];
+    // A re-run of a test nobody updated does not cover the item's new text (spec 6), so say what does.
+    const howToRerun =
+      type === 'rerun' && change && change.artifactId === link.to
+        ? ` Update ${key(link.from)} for it, have the bench name revision ${change.toRevision}, or confirm the link.`
+        : '';
     const reason =
       state === 'suspect'
         ? change
-          ? `${key(change.artifactId)} changed to revision ${change.toRevision}.`
+          ? `${key(change.artifactId)} changed to revision ${change.toRevision}.${howToRerun}`
           : 'The evidence predates the current revisions.'
         : REASONS[type][state];
     const entry: PlanEntry = {

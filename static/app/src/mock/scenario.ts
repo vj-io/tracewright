@@ -169,7 +169,7 @@ function proof(l: Link, q: Query, st: MockState): Proof {
   const s = q.step;
   const design = l.type !== 'verifies';
   const base: Proof = { state: 'proven', provenBy: design ? baseline(l) : seedRun(l.from) };
-  const r1Suspect = { changeId: R1_CHANGE, at: at(q, 2) };
+  const r1Suspect = { changeId: R1_CHANGE, at: at(q, 2), issueKey: KEYS.R1, revision: 2 };
   const run = (step: number, result: 'pass' | 'fail', summary: string) => ({
     evidenceId: `ev-sim-${l.from}-${step}`,
     kind: 'run' as const,
@@ -192,7 +192,7 @@ function proof(l: Link, q: Query, st: MockState): Proof {
     else p = { state: 'proven', provenBy: run(4, 'pass', 'Backup ventilation started 3.1 s after the alarm (limit 5 s)') };
   }
   if (st.escalation && (l.from === 'R6' || l.to === 'R6')) {
-    p = { state: 'suspect', suspectSince: { changeId: R6_CHANGE, at: st.escalation.at } };
+    p = { state: 'suspect', suspectSince: { changeId: R6_CHANGE, at: st.escalation.at, issueKey: KEYS.R6, revision: 2 } };
   }
   const posted = st.runs.filter((r) => r.test === l.from && l.type === 'verifies').at(-1);
   if (posted) {

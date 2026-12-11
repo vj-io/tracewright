@@ -91,7 +91,7 @@ export function seedEvidence(s: Seed): Evidence[] {
       kind: 'run',
       testId,
       result: r.result as 'pass' | 'fail',
-      covers: stampCovers(testId, targets, r.runAt, []),
+      covers: stampCovers(testId, targets.map((id) => ({ id, linkedAt: r.runAt })), r.runAt, []),
       runAt: r.runAt,
       recordedAt: REGISTERED_AT,
     };

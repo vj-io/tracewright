@@ -51,7 +51,8 @@ export type LinkView = {
     by?: string;
     summary: string;
   };
-  suspectSince?: { changeId: string; at: string };
+  /** The change the evidence predates; `issueKey` and `revision` name the text that needs proof (no key when that item is hidden). */
+  suspectSince?: { changeId: string; at: string; issueKey?: string; revision?: number };
   taskKey?: string;
   /** Who should act on this link next (plan owner rules); shown in the Blockers table. */
   owner?: { accountId: string; displayName: string };

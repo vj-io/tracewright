@@ -363,10 +363,10 @@ async function processEvidence(evidenceId: string) {
     const test = evidence.testIssueId;
     const links = (await sql.listLinksForIssue(test)).filter((l) => l.linkType === 'verifies' && l.fromIssueId === test);
     if (!Object.hasOwn(evidence.covers, test)) {
-      // Revisions at run time, so an old report posted late never proves new text (engine spec 6).
-      // Revisions the bench declared are kept as sent; only the test's own entry is added to them.
-      const targets = Object.keys(evidence.covers).length === 0 ? links.map((l) => l.toIssueId) : [];
-      const changes = (await sql.listChangesForIssues([test, ...targets])).map(engineChange);
+      // Revisions the test was written for, so neither a late report nor a re-run of a test nobody updated
+      // proves new text (engine spec 6). Revisions the bench declared are kept as sent; only the test's own entry is added.
+      const targets = Object.keys(evidence.covers).length === 0 ? links.map((l) => ({ id: l.toIssueId, linkedAt: l.createdAt })) : [];
+      const changes = (await sql.listChangesForIssues([test, ...targets.map((t) => t.id)])).map(engineChange);
       await sql.setEvidenceCovers(evidenceId, { ...stampCovers(test, targets, evidence.runAt, changes), ...evidence.covers });
     }
     await evaluateLinks(links);

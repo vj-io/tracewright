@@ -145,7 +145,13 @@ export const setupResolvers: Pick<
     // A simulated run proves links, so it is accepted only in the demo project; elsewhere proof needs a real bench run.
     if ((await getSeedStatus())?.projectId !== test.projectId)
       throw new AppError('VALIDATION', `Simulated runs are accepted only for tests in the demo project. Post a real run of ${test.issueKey} to the bench web trigger.`);
-    // The bench's own code path, so a simulated run is stored and stamped like a real one; its source stays "simulated" and every screen shows it.
+    // A simulated run stands for a bench that tested the current text, so it declares the current revisions of the
+    // test and every item it verifies; a real bench declares them in `covers` or has them stamped (engine spec 6).
+    const targets = (await sql.listLinksForIssue(test.issueId)).filter((l) => l.linkType === 'verifies' && l.fromIssueId === test.issueId);
+    const covers = Object.fromEntries(
+      [test, ...(await sql.getArtifacts(targets.map((l) => l.toIssueId)))].map((a) => [a.issueId, a.revision]),
+    );
+    // The bench's own code path, so a simulated run is stored like a real one; its source stays "simulated" and every screen shows it.
     const [stored] = await recordRuns([
       {
         projectId: test.projectId,
@@ -158,6 +164,7 @@ export const setupResolvers: Pick<
         summary: summary ?? `Simulated ${payload.result === 'pass' ? 'passing' : 'failing'} run from the Setup page.`,
         runAt: toIso(new Date()),
         actorAccountId: ctx.accountId,
+        covers,
       },
     ]);
     return { evidenceId: stored.evidenceId };

@@ -203,22 +203,33 @@ describe('recompute: link events', () => {
 });
 
 describe('recompute: evidence events', () => {
-  it('stamps covers at run time and re-proves the link only with a run after the change', async () => {
+  it('stamps the revisions the test was written for: only a run after the test is updated re-proves the link', async () => {
     await smallGraph();
     at('2026-12-19T06:02:11Z');
     editDescription('VENT-3', 'within 20 s', 'within 30 s', 'marco');
     await recompute(issueEvent(ids.R1, 'marco'));
     at('2026-12-19T06:15:00Z');
     const base = { projectId: '10000', testIssueId: ids.T1, testKey: 'VENT-4', source: 'bench' as const, reportUrl: null, summary: 'ok', actorAccountId: null };
-    const [early, late] = await recordRuns([
+    const [early, rerun] = await recordRuns([
       { ...base, result: 'pass', externalRunId: 'early', runAt: '2026-12-19T06:00:00Z' },
-      { ...base, result: 'pass', externalRunId: 'late', runAt: '2026-12-19T06:12:00Z' },
+      { ...base, result: 'pass', externalRunId: 'rerun', runAt: '2026-12-19T06:12:00Z' },
     ]);
     for (const e of queued.splice(0).filter((q) => q.queue === 'tw-recompute')) await recompute({ body: e.body });
+    // A late report and a re-run of the unchanged test both cover the text the test was written for.
     expect(db.evidence.get(early.evidenceId)!.covers).toEqual({ [ids.T1]: 1, [ids.R1]: 1 });
-    expect(db.evidence.get(late.evidenceId)!.covers).toEqual({ [ids.T1]: 1, [ids.R1]: 2 });
-    expect(linkBetween('T1', 'R1')).toMatchObject({ state: 'proven', provenByEvidenceId: late.evidenceId });
-    expect(db.audit.filter((a) => a.action === 'LINK_STATE_CHANGED').at(-1)!.detail).toMatchObject({ to: 'proven', evidenceId: late.evidenceId });
+    expect(db.evidence.get(rerun.evidenceId)!.covers).toEqual({ [ids.T1]: 1, [ids.R1]: 1 });
+    expect(linkBetween('T1', 'R1')).toMatchObject({ state: 'suspect' });
+
+    // The tester updates the test for the new limit; the next run covers revision 2 of both.
+    at('2026-12-19T06:20:00Z');
+    editDescription('VENT-4', 'Measure the alarm delay.', 'Measure the alarm delay against the 30 s limit.', 'tess');
+    await recompute(issueEvent(ids.T1, 'tess'));
+    at('2026-12-19T06:25:00Z');
+    const [updated] = await recordRuns([{ ...base, result: 'pass', externalRunId: 'updated', runAt: '2026-12-19T06:24:00Z' }]);
+    for (const e of queued.splice(0).filter((q) => q.queue === 'tw-recompute')) await recompute({ body: e.body });
+    expect(db.evidence.get(updated.evidenceId)!.covers).toEqual({ [ids.T1]: 2, [ids.R1]: 2 });
+    expect(linkBetween('T1', 'R1')).toMatchObject({ state: 'proven', provenByEvidenceId: updated.evidenceId });
+    expect(db.audit.filter((a) => a.action === 'LINK_STATE_CHANGED').at(-1)!.detail).toMatchObject({ to: 'proven', evidenceId: updated.evidenceId });
   });
 
   it('keeps covers the bench declared and adds only the test: a run for the old text does not re-prove the link', async () => {

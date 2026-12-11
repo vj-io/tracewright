@@ -115,7 +115,12 @@ export function linkView(l: LinkRecord, viewer: Viewer, ctx: LinkContext): LinkV
   }
   if (l.state === 'suspect' && l.suspectChangeId) {
     const c = ctx.changes.get(l.suspectChangeId);
-    view.suspectSince = { changeId: l.suspectChangeId, at: c?.escalatedAt ?? c?.createdAt ?? l.updatedAt };
+    const changed = c ? viewer.ref(c.issueId) : undefined;
+    view.suspectSince = {
+      changeId: l.suspectChangeId,
+      at: c?.escalatedAt ?? c?.createdAt ?? l.updatedAt,
+      ...(c && changed && !changed.redacted ? { issueKey: changed.issueKey, revision: c.toRevision } : {}),
+    };
   }
   if (l.taskIssueKey && open) view.taskKey = l.taskIssueKey;
   return view;

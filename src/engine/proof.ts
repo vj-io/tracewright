@@ -31,9 +31,22 @@ export function revisionAt(artifactId: string, time: string, changes: Change[]):
   return latestSemanticChange(artifactId, changes, time)?.toRevision ?? 1;
 }
 
-/** Covers for a run: the test and every item it verifies, each at its revision at run time (spec 6). */
-export function stampCovers(testId: string, targetIds: string[], runAt: string, changes: Change[]): Covers {
-  return Object.fromEntries([testId, ...targetIds].map((id) => [id, revisionAt(id, runAt, changes)]));
+/**
+ * Covers for a run that declared none (spec 6). The test is stamped at its revision at run time. Each item it verifies
+ * is stamped at the revision the test was last written for: the item's revision at the later of the link's creation
+ * and the test's latest semantic change, and never later than the run. So a late report never proves new text, and a
+ * re-run of a test nobody updated after the item changed does not prove the item's new revision.
+ */
+export function stampCovers(testId: string, targets: { id: string; linkedAt: string }[], runAt: string, changes: Change[]): Covers {
+  const run = toMillis(runAt);
+  const testChange = latestSemanticChange(testId, changes, runAt);
+  const written = testChange ? effectiveAt(testChange) : -Infinity;
+  const covers: Covers = { [testId]: revisionAt(testId, runAt, changes) };
+  for (const t of targets) {
+    const basis = Math.min(run, Math.max(toMillis(t.linkedAt), written));
+    covers[t.id] = revisionAt(t.id, new Date(basis).toISOString(), changes);
+  }
+  return covers;
 }
 
 /** Covers for an attestation or baseline: both ends of the link at their current revisions (spec 6). */
