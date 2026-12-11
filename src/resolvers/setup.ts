@@ -87,7 +87,8 @@ export function validateSettings(input: unknown): Settings {
     protectedTerms: Object.fromEntries(Object.entries(protectedTerms).map(([key, terms]) => [key, names(terms, `the protected terms of ${key}`)])),
   };
   const labels = [...Object.values(settings.kindLabels), ...Object.values(settings.severityLabels)];
-  if (new Set(labels).size !== labels.length) throw bad('each kind and severity needs its own label');
+  // kindOf matches labels ignoring case, so labels that differ only in case collide.
+  if (new Set(labels.map((l) => l.toLowerCase())).size !== labels.length) throw bad('each kind and severity needs its own label');
   if (settings.graphPublishProjects.some((id) => !/^\d+$/.test(id))) throw bad('graphPublishProjects holds project ids');
   return settings;
 }

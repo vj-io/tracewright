@@ -272,6 +272,8 @@ describe('setup resolvers', () => {
     await refused({ kindLabels: { ...current.kindLabels, hazard: 'tw hazard' } }, /hazard label must be one label without spaces/);
     await refused({ kindLabels: { ...current.kindLabels, hazard: '  ' } }, /hazard label is empty/);
     await refused({ kindLabels: { ...current.kindLabels, hazard: 'tw-requirement' } }, /its own label/);
+    // Labels are matched ignoring case, so a label that differs only in case is the same label.
+    await refused({ kindLabels: { ...current.kindLabels, hazard: 'TW-Requirement' } }, /its own label/);
     await refused({ severityLabels: { ...current.severityLabels, '2': 'tw-sev-1' } }, /its own label/);
     expect(db.audit.filter((a) => a.action === 'SETTINGS_CHANGED')).toHaveLength(0);
 
