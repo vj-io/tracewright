@@ -46,7 +46,9 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 export function validateSettings(input: unknown): Settings {
   const bad = (what: string) => new AppError('VALIDATION', `Settings: ${what}.`);
   if (!isRecord(input)) throw bad('expected an object');
+  // Jira labels cannot contain spaces.
   const label = (v: unknown, what: string) => {
+    if (typeof v === 'string' && v.trim() === '') throw bad(`${what} is empty`);
     if (typeof v !== 'string' || !/^[^\s]{1,255}$/.test(v.trim())) throw bad(`${what} must be one label without spaces`);
     return v.trim();
   };
@@ -56,6 +58,7 @@ export function validateSettings(input: unknown): Settings {
     }
     return (v as string[]).map((s) => s.trim());
   };
+  const dropBlank = (v: unknown) => (Array.isArray(v) ? v.filter((s) => typeof s !== 'string' || s.trim() !== '') : v);
   const group = (v: unknown, what: string) => {
     if (!isRecord(v)) throw bad(`${what} is missing`);
     return v;
@@ -69,7 +72,10 @@ export function validateSettings(input: unknown): Settings {
   }
   const settings: Settings = {
     kindLabels: Object.fromEntries(KINDS.map((k) => [k, label(kindLabels[k], `the ${k} label`)])) as Record<Kind, string>,
-    kindIssueTypes: Object.fromEntries(KINDS.map((k) => [k, names(kindIssueTypes[k], `the ${k} issue types`)])) as Record<Kind, string[]>,
+    // Empty entries (from "Test, , Story" in the mapping form) are dropped; an empty list means any type with the label.
+    kindIssueTypes: Object.fromEntries(
+      KINDS.map((k) => [k, names(dropBlank(kindIssueTypes[k]), `the ${k} issue types`)]),
+    ) as Record<Kind, string[]>,
     severityLabels: {
       '1': label(severityLabels['1'], 'the severity 1 label'),
       '2': label(severityLabels['2'], 'the severity 2 label'),

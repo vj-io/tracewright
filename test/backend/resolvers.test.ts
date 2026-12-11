@@ -264,6 +264,26 @@ describe('setup resolvers', () => {
     expect(db.audit.map((a) => a.action)).toContain('SETTINGS_CHANGED');
   });
 
+  it('saveSettings refuses a mapping label that is empty, has a space or is used twice, and tidies issue types', async () => {
+    const current = (await call('getSetup')).data.settings;
+    const save = (patch: Record<string, unknown>) => call('saveSettings', { settings: { ...current, ...patch } });
+    const refused = async (patch: Record<string, unknown>, message: RegExp) =>
+      expect((await save(patch)).error).toMatchObject({ code: 'VALIDATION', message: expect.stringMatching(message) });
+    await refused({ kindLabels: { ...current.kindLabels, hazard: 'tw hazard' } }, /hazard label must be one label without spaces/);
+    await refused({ kindLabels: { ...current.kindLabels, hazard: '  ' } }, /hazard label is empty/);
+    await refused({ kindLabels: { ...current.kindLabels, hazard: 'tw-requirement' } }, /its own label/);
+    await refused({ severityLabels: { ...current.severityLabels, '2': 'tw-sev-1' } }, /its own label/);
+    expect(db.audit.filter((a) => a.action === 'SETTINGS_CHANGED')).toHaveLength(0);
+
+    const res = await save({
+      kindLabels: { ...current.kindLabels, requirement: ' sw-req ' },
+      kindIssueTypes: { ...current.kindIssueTypes, test: [' Test Case ', '', '  ', 'Test'], control: [] },
+    });
+    expect(res.data.kindLabels.requirement).toBe('sw-req');
+    expect(res.data.kindIssueTypes).toMatchObject({ test: ['Test Case', 'Test'], control: [] });
+    expect(db.audit.find((a) => a.action === 'SETTINGS_CHANGED')!.detail).toEqual({ changed: ['kindLabels', 'kindIssueTypes'] });
+  });
+
   it('simulateBenchRun records a simulated run by the user through the bench code path', async () => {
     await seedVx200();
     const res = await call('simulateBenchRun', { testKey: 'VENT-15', result: 'fail', summary: 'Alarm late' });
