@@ -264,6 +264,28 @@ describe('setup resolvers', () => {
     expect(db.audit.map((a) => a.action)).toContain('SETTINGS_CHANGED');
   });
 
+  it('saveSettings refuses a mapping label that is empty, has a space or is used twice, and tidies issue types', async () => {
+    const current = (await call('getSetup')).data.settings;
+    const save = (patch: Record<string, unknown>) => call('saveSettings', { settings: { ...current, ...patch } });
+    const refused = async (patch: Record<string, unknown>, message: RegExp) =>
+      expect((await save(patch)).error).toMatchObject({ code: 'VALIDATION', message: expect.stringMatching(message) });
+    await refused({ kindLabels: { ...current.kindLabels, hazard: 'tw hazard' } }, /hazard label must be one label without spaces/);
+    await refused({ kindLabels: { ...current.kindLabels, hazard: '  ' } }, /hazard label is empty/);
+    await refused({ kindLabels: { ...current.kindLabels, hazard: 'tw-requirement' } }, /its own label/);
+    // Labels are matched ignoring case, so a label that differs only in case is the same label.
+    await refused({ kindLabels: { ...current.kindLabels, hazard: 'TW-Requirement' } }, /its own label/);
+    await refused({ severityLabels: { ...current.severityLabels, '2': 'tw-sev-1' } }, /its own label/);
+    expect(db.audit.filter((a) => a.action === 'SETTINGS_CHANGED')).toHaveLength(0);
+
+    const res = await save({
+      kindLabels: { ...current.kindLabels, requirement: ' sw-req ' },
+      kindIssueTypes: { ...current.kindIssueTypes, test: [' Test Case ', '', '  ', 'Test'], control: [] },
+    });
+    expect(res.data.kindLabels.requirement).toBe('sw-req');
+    expect(res.data.kindIssueTypes).toMatchObject({ test: ['Test Case', 'Test'], control: [] });
+    expect(db.audit.find((a) => a.action === 'SETTINGS_CHANGED')!.detail).toEqual({ changed: ['kindLabels', 'kindIssueTypes'] });
+  });
+
   it('simulateBenchRun records a simulated run by the user through the bench code path', async () => {
     await seedVx200();
     const res = await call('simulateBenchRun', { testKey: 'VENT-15', result: 'fail', summary: 'Alarm late' });
@@ -300,18 +322,26 @@ describe('setup resolvers', () => {
     expect(await call('simulateBenchRun', { testKey: 'VENT-15', result: 'pass', tested: 'old' })).toMatchObject({ ok: false, error: { code: 'VALIDATION' } });
   });
 
-  it('getSetup counts demo runs still waiting for recompute', async () => {
+  it('getSetup reports the demo complete, at its final readiness, once the seed job alone has run', async () => {
     await requestSeed({ mode: 'new', accountId: 'priya' });
-    // Run only the seed job; the evidence events it queues wait.
+    // Run only the seed job; anything it queued waits.
     const seedEvent = queued.splice(queued.findIndex((q) => q.body.type === 'seed'), 1)[0];
     await recompute({ body: seedEvent.body } as never);
-    expect(queued.some((q) => q.body.type === 'evidence')).toBe(true);
-    const waiting = (await call('getSetup')).data.seed;
-    expect(waiting.runsProcessing).toBeGreaterThan(0);
+    const setup = (await call('getSetup')).data;
+    expect(setup.seedJob.state).toBe('done');
+    expect(setup.seed.runsProcessing).toBeUndefined();
+    expect(setup.health.lastRecomputeAt).toEqual(expect.any(String));
+    const readiness = async () => (await call('getReadiness', { projectKey: 'VENT', fixVersion: '2.4.0' })).data;
+    expect(await readiness()).toMatchObject({ percent: 95, gate: 'not-ready' });
+    expect((await readiness()).processingRuns).toBeUndefined();
+
+    // A late evidence event for a run the seed already processed is a no-op.
+    const snapshot = () => JSON.stringify({ links: [...db.links.values()], evidence: [...db.evidence.values()], audit: db.audit });
+    const before = snapshot();
+    for (const e of [...db.evidence.values()]) queued.push({ queue: 'tw-recompute', body: { type: 'evidence', evidenceId: e.evidenceId, testIssueId: e.testIssueId } });
     await drain({ recompute });
-    const done = (await call('getSetup')).data;
-    expect(done.seed.runsProcessing).toBeUndefined();
-    expect(done.health.lastRecomputeAt).toEqual(expect.any(String));
+    expect(snapshot()).toBe(before);
+    expect((await readiness()).percent).toBe(95);
   });
 
   it('getSetup shows the seed, the job and the bench', async () => {

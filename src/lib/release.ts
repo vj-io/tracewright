@@ -12,7 +12,7 @@ import { AppError } from './envelope';
 import { newId } from './ids';
 import { engineArtifact, engineChange, engineLink, loadProjectGraph, type ProjectGraph } from './ledger';
 import { toIso } from './time';
-import { displayNames, linkContext, linkView, nameOf, viewerFor } from './views';
+import { displayNames, linkContext, linkView, nameOf, riskOf, viewerFor } from './views';
 
 export const TASK_LABEL = 'tracewright-reverify';
 
@@ -66,7 +66,8 @@ export async function planEntries(rel: Release, lead: string | undefined, change
     states: rel.graph.states,
     artifacts: rel.graph.artifacts.map(engineArtifact),
     effSev: rel.graph.effSev,
-    changes: rel.changes.map(engineChange),
+    // With their rule hits, so the plan can rank each change's risk.
+    changes: rel.changes.map((c) => ({ ...engineChange(c), reasons: c.reasons })),
     reviewers: team?.context.members.map((m) => m.accountId) ?? [],
     projectLeadId: lead,
   });
@@ -95,12 +96,18 @@ export async function readinessView(rel: Release, site: string, project: JiraPro
   });
   const gaps = rel.result.gaps.map((g) => ({ rule: g.rule, item: viewer.ref(g.artifactId) }));
   const processingRuns = await unprocessedRuns(rel.graph.artifacts.filter((a) => a.projectId === rel.projectId));
+  // The change behind each suspect link: a reworded one counts low; anything else, an unknown cause included, high.
+  const lowRisk = links.filter((l) => {
+    const change = l.state === 'suspect' && l.suspectChangeId ? ctx.changes.get(l.suspectChangeId) : undefined;
+    return !!change && riskOf(change) === 'low';
+  }).length;
   return {
     projectKey: rel.projectKey,
     ...(rel.fixVersion ? { fixVersion: rel.fixVersion } : {}),
     percent: rel.result.percent,
     gate: rel.result.gate,
     counts: rel.result.counts,
+    suspectRisk: { high: rel.result.counts.suspect - lowRisk, low: lowRisk },
     blockers,
     gaps,
     hiddenCount: viewer.hiddenCount,
@@ -138,6 +145,7 @@ export async function planView(
       link,
       reason: open ? p.reason : 'A linked item changed or its evidence is missing.',
       effSeverity: p.severity,
+      ...(p.risk && open ? { risk: p.risk } : {}),
       ...(p.owner
         ? { suggestedOwner: { accountId: p.owner.accountId, displayName: nameOf(ctx.names, p.owner.accountId), source: p.owner.source } }
         : {}),

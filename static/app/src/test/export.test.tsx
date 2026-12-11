@@ -110,9 +110,10 @@ describe('csv tables', () => {
     const changes = S.changes({ step: 2, flags: new Set() }, S.freshState());
     const rows = parseCsv(changesCsv(changes));
     expect(rows[0]).toEqual(CHANGES_HEADER);
-    expect(rows.slice(1).map((r) => [r[0], r[2], r[3], r[4], r[5], r[6]])).toEqual([
-      ['VENT-8', 'Marco Bianchi', 'Semantic', 'number', '20', '30'],
-      ['VENT-13', 'Marco Bianchi', 'Editorial', 'spelling', 'adjustible', 'adjustable'],
+    expect(rows.slice(1).map((r) => [r[0], r[2], r[3], r[4], r[5], r[6], r[7]])).toEqual([
+      ['VENT-14', 'Marco Bianchi', 'Semantic', 'Low risk · reworded', 'word changed', 'record', 'store'],
+      ['VENT-8', 'Marco Bianchi', 'Semantic', 'High risk', 'number', '20', '30'],
+      ['VENT-13', 'Marco Bianchi', 'Editorial', '', 'spelling', 'adjustible', 'adjustable'],
     ]);
   });
 
@@ -123,6 +124,7 @@ describe('csv tables', () => {
           changeId: 'c1',
           issueKey: 'VENT-8',
           classification: 'semantic',
+          risk: 'high',
           reasons: [{ rule: 'WORD_ADDED', after: 'alarm' }, { rule: 'NUMBER', before: '20', after: '30' }],
           fromRevision: 1,
           toRevision: 2,
@@ -130,7 +132,7 @@ describe('csv tables', () => {
         },
       ]),
     ).slice(1);
-    expect(row.slice(3)).toEqual(['Semantic', 'word added; number', '; 20', 'alarm; 30']);
+    expect(row.slice(3)).toEqual(['Semantic', 'High risk', 'word added; number', '; 20', 'alarm; 30']);
   });
 });
 

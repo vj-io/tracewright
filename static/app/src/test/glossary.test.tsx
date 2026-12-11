@@ -24,7 +24,7 @@ async function tabTo(match: (el: Element) => boolean, max = 80): Promise<HTMLEle
 describe('glossary', () => {
   it('has one non-empty definition per term', () => {
     const keys = Object.keys(GLOSSARY) as TermKey[];
-    expect(keys).toHaveLength(10);
+    expect(keys).toHaveLength(12);
     for (const k of keys) expect(GLOSSARY[k].definition.length, k).toBeGreaterThan(20);
   });
 

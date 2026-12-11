@@ -4,8 +4,8 @@
 // Inputs arrive as payload.<input>; payload.context carries the product context (docs/spikes.md).
 import { getSchemaVersion, getSettings } from '../adapters/kvs';
 import * as sql from '../adapters/sql';
-import type { RuleHit } from '../shared/types';
-import { buildCone, buildContent, classify, latestSemanticChange } from '../engine';
+import type { ChangeRisk, RuleHit } from '../shared/types';
+import { buildCone, buildContent, changeRisk, classify, latestSemanticChange } from '../engine';
 import { AppError } from '../lib/envelope';
 import { engineArtifact, engineChange, engineLink, loadProjectGraph } from '../lib/ledger';
 import { createReverificationTasks, jiraProject, loadRelease, planView, readinessView } from '../lib/release';
@@ -88,6 +88,7 @@ function openParts(counts: { suspect: number; failed: number; unproven: number }
   ].flatMap(([n, text]) => ((n as number) > 0 ? [text as string] : []));
 }
 
+const riskWords = (risk: ChangeRisk | undefined) => (risk === 'low' ? ', low risk: reworded only' : risk === 'high' ? ', high risk' : '');
 const reasonText = (r: RuleHit) => (r.before !== undefined || r.after !== undefined ? `${r.rule} "${r.before ?? ''}" to "${r.after ?? ''}"` : r.rule);
 const day = (iso: string) => `${iso.slice(0, 16).replace('T', ' ')} UTC`;
 
@@ -127,7 +128,8 @@ export const actGetImpactCone = action(async (input) => {
   const why = change.reasons.length ? ` (${change.reasons.map(reasonText).join('; ')})` : '';
   return {
     summary:
-      `${issueKey} changed from revision ${change.fromRevision} to ${change.toRevision} on ${day(change.escalatedAt ?? change.createdAt)}${why}. ` +
+      `${issueKey} changed from revision ${change.fromRevision} to ${change.toRevision} on ${day(change.escalatedAt ?? change.createdAt)}` +
+      `${riskWords(view.risk)}${why}. ` +
       `The impact cone holds ${count(impact.coneNodes, 'item')} beyond ${issueKey} with score ${impact.score}; ` +
       `${count(impact.suspectLinks, 'link')} became suspect and ${stillSuspect} ${stillSuspect === 1 ? 'is' : 'are'} still suspect.`,
     change: view,
@@ -270,6 +272,7 @@ export const actCheckProposedEdit = action(async (input) => {
   const settings = await getSettings();
   const { classification, reasons } = classify(item.contentText, proposed, { protectedTerms: settings.protectedTerms[item.projectKey] ?? [] });
   const why = reasons.length ? ` (${reasons.map(reasonText).join('; ')})` : '';
+  const risk = changeRisk(classification, reasons);
   if (classification !== 'semantic') {
     return {
       summary: reasons.length
@@ -293,11 +296,12 @@ export const actCheckProposedEdit = action(async (input) => {
   const named = wouldBecomeSuspect.flatMap((l) => (keyOf(l.from) && keyOf(l.to) ? [`${keyOf(l.from)} ${l.type} ${keyOf(l.to)}`] : []));
   return {
     summary:
-      `The proposed edit to ${issueKey} is a semantic change${why}. Saving it would raise ${issueKey} to revision ${item.revision + 1} ` +
+      `The proposed edit to ${issueKey} is a semantic change${riskWords(risk)}${why}. Saving it would raise ${issueKey} to revision ${item.revision + 1} ` +
       `and make ${count(lost.length, 'proven link')} suspect${named.length ? ` (${named.join(', ')})` : ''}, reaching ${count(reach.length, 'item')} ` +
       `with impact score ${cone.score}. Each link then needs a passing run that covers revision ${item.revision + 1}, or a confirmation by ` +
       `someone other than the person who makes the edit. Nothing was saved.`,
     classification,
+    risk,
     reasons,
     revisionAfter: item.revision + 1,
     wouldBecomeSuspect,

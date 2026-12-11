@@ -7,14 +7,26 @@ import EmptyState from '@atlaskit/empty-state';
 import Modal, { ModalBody, ModalFooter, ModalHeader, ModalTitle, ModalTransition } from '@atlaskit/modal-dialog';
 import { Inline, Stack, Text } from '@atlaskit/primitives';
 import type { ChangeSummary } from '@shared/types';
-import { ConeView } from '../cone/ConeView';
+import { ConeView, SCORE_HELP } from '../cone/ConeView';
 import { EscalateModal } from '../components/EscalateModal';
 import { ExportCsvButton } from '../components/ExportCsv';
 import { ResolverView } from '../components/states';
-import { ClassificationLozenge, IssueKey, RelTime, TermHelp } from '../components/ui';
+import { ClassificationLozenge, InfoTip, IssueKey, RelTime, RiskLozenge, TermHelp } from '../components/ui';
 import { changesCsv, csvFileName } from '../csv';
 import { reasonsText } from '../format';
 import { useResolver } from '../hooks';
+
+// Local calendar day as a number, for "same day" in the reader's own time zone.
+const day = (iso: string) => {
+  const d = new Date(iso);
+  return d.getFullYear() * 10_000 + d.getMonth() * 100 + d.getDate();
+};
+const RANK = { high: 0, low: 1 } as const;
+const rank = (c: ChangeSummary) => (c.risk ? RANK[c.risk] : 2);
+
+/** Newest day first; within a day high risk, then low risk, then editorial, each newest first. */
+export const byDayThenRisk = (list: ChangeSummary[]) =>
+  [...list].sort((a, b) => day(b.at) - day(a.at) || rank(a) - rank(b) || Date.parse(b.at) - Date.parse(a.at));
 
 export function ChangesTab({ projectKey, fixVersion }: { projectKey: string; fixVersion?: string }) {
   const r = useResolver('listChanges', { projectKey, fixVersion, limit: 50 });
@@ -22,8 +34,9 @@ export function ChangesTab({ projectKey, fixVersion }: { projectKey: string; fix
   const [viewing, setViewing] = useState<ChangeSummary | null>(null);
   return (
     <ResolverView state={r.state} onRetry={r.reload}>
-      {(list) =>
-        list.length === 0 ? (
+      {(loaded) => {
+        const list = byDayThenRisk(loaded);
+        return list.length === 0 ? (
           <EmptyState
             header="No changes recorded yet"
             headingLevel={2}
@@ -40,8 +53,8 @@ export function ChangesTab({ projectKey, fixVersion }: { projectKey: string; fix
             <DynamicTable
               head={{
                 cells: [
-                  { key: 'when', content: 'When', width: 11 },
-                  { key: 'item', content: 'Item', width: 9 },
+                  { key: 'when', content: 'When', width: 10 },
+                  { key: 'item', content: 'Item', width: 8 },
                   {
                     key: 'class',
                     content: (
@@ -50,10 +63,29 @@ export function ChangesTab({ projectKey, fixVersion }: { projectKey: string; fix
                         <TermHelp terms={['semantic', 'editorial']} />
                       </Inline>
                     ),
+                    width: 11,
+                  },
+                  {
+                    key: 'risk',
+                    content: (
+                      <Inline space="space.050" alignBlock="center" as="span">
+                        Risk
+                        <TermHelp terms={['highRisk', 'lowRisk']} />
+                      </Inline>
+                    ),
                     width: 12,
                   },
-                  { key: 'what', content: 'What changed', width: 22 },
-                  { key: 'score', content: 'Impact score', width: 9 },
+                  { key: 'what', content: 'What changed', width: 18 },
+                  {
+                    key: 'score',
+                    content: (
+                      <Inline space="space.050" alignBlock="center" as="span">
+                        Impact score
+                        <InfoTip content={SCORE_HELP} label={`Impact score: ${SCORE_HELP}`} />
+                      </Inline>
+                    ),
+                    width: 9,
+                  },
                   {
                     key: 'suspect',
                     content: (
@@ -62,10 +94,10 @@ export function ChangesTab({ projectKey, fixVersion }: { projectKey: string; fix
                         <TermHelp terms={['suspect']} />
                       </Inline>
                     ),
-                    width: 9,
+                    width: 8,
                   },
-                  { key: 'author', content: 'Author', width: 12 },
-                  { key: 'action', content: <span className="tw-visually-hidden">Action</span>, width: 16 },
+                  { key: 'author', content: 'Author', width: 10 },
+                  { key: 'action', content: <span className="tw-visually-hidden">Action</span>, width: 14 },
                 ],
               }}
               rows={list.map((c) => {
@@ -87,6 +119,7 @@ export function ChangesTab({ projectKey, fixVersion }: { projectKey: string; fix
                         </Stack>
                       ),
                     },
+                    { key: 'risk', content: c.risk ? <RiskLozenge risk={c.risk} /> : '—' },
                     { key: 'what', content: reasonsText(c.reasons) },
                     { key: 'score', content: c.impact ? c.impact.score.toFixed(1) : '—' },
                     { key: 'suspect', content: String(c.impact?.suspectLinks ?? 0) },
@@ -124,8 +157,8 @@ export function ChangesTab({ projectKey, fixVersion }: { projectKey: string; fix
             {escalating ? <EscalateModal change={escalating} onClose={() => setEscalating(null)} onDone={r.refresh} /> : null}
             {viewing ? <ConeModal change={viewing} onClose={() => setViewing(null)} /> : null}
           </Stack>
-        )
-      }
+        );
+      }}
     </ResolverView>
   );
 }

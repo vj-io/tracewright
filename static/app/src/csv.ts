@@ -2,6 +2,7 @@
 // CSV exports of the project page, built in the browser from the views the page loads:
 // RFC 4180 quoting, a guard against spreadsheet formulas, and a Blob download.
 import type { ArtifactRef, ChangeSummary, LinkView } from '@shared/types';
+import { RISK_LABEL } from './components/glossary';
 import { KIND_LABEL, refLabel, ruleWord, STATE_LABEL } from './format';
 
 export type Cell = string | number | undefined;
@@ -64,7 +65,7 @@ export function traceMatrixCsv(links: LinkView[]): string {
   return toCsv(TRACE_MATRIX_HEADER, rows);
 }
 
-export const CHANGES_HEADER = ['Issue key', 'Time', 'Author', 'Classification', 'Rule', 'Old', 'New'];
+export const CHANGES_HEADER = ['Issue key', 'Time', 'Author', 'Classification', 'Risk', 'Rule', 'Old', 'New'];
 
 /** One row per change. A change with several rule hits lists them in order, separated by "; ",
  *  in the Rule, Old and New columns alike, so the nth entries belong together. */
@@ -77,6 +78,7 @@ export function changesCsv(changes: ChangeSummary[]): string {
       c.at,
       c.actor ?? '',
       c.classification === 'semantic' ? 'Semantic' : 'Editorial',
+      c.risk ? RISK_LABEL[c.risk] : '',
       hits.map((h) => ruleWord(h.rule)).join('; '),
       values('before'),
       values('after'),

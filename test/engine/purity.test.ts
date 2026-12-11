@@ -33,7 +33,7 @@ describe('engine purity (ER-08)', () => {
   it('scans every engine source file', () => {
     expect(files.sort()).toEqual([
       'classify.ts', 'graph.ts', 'impact.ts', 'index.ts', 'normalize.ts', 'plan.ts', 'proof.ts', 'readiness.ts', 'record.ts',
-      'severity.ts', 'types.ts',
+      'risk.ts', 'severity.ts', 'types.ts',
     ]);
   });
 

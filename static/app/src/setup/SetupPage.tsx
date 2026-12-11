@@ -16,6 +16,7 @@ import { KIND_LABEL } from '../format';
 import { useResolver } from '../hooks';
 import { BenchCard } from './BenchCard';
 import { DemoCard } from './DemoCard';
+import { MappingModal } from './MappingModal';
 import { ConfirmToggle, ProjectPicker, SubHeading } from './parts';
 
 export const FOOTER = 'Tracewright supports your quality system. It does not replace it.';
@@ -80,6 +81,8 @@ function TraceModelCard({ setup, save }: { setup: SetupView; save: (s: Settings)
   const [project, setProject] = useState(setup.seed?.projectKey ?? '');
   const [confirming, setConfirming] = useState(false);
   const [queued, setQueued] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [mapped, setMapped] = useState(false);
   const key = project.trim().toUpperCase();
   return (
     <Card title="Trace model" need="optional">
@@ -111,6 +114,31 @@ function TraceModelCard({ setup, save }: { setup: SetupView; save: (s: Settings)
         Hazard severity labels: <code>{s.severityLabels['1']}</code>, <code>{s.severityLabels['2']}</code> and{' '}
         <code>{s.severityLabels['3']}</code> (3 is the most severe).
       </Text>
+      <Box>
+        <Button onClick={() => setEditing(true)}>Edit mapping</Button>
+      </Box>
+      {mapped ? (
+        <SectionMessage appearance="success">
+          <Text as="p">
+            Mapping saved. Issues are read with it as they change. To re-read existing issues now, use Re-index project
+            on this card.
+          </Text>
+        </SectionMessage>
+      ) : null}
+      {editing ? (
+        <MappingModal
+          settings={s}
+          onClose={() => setEditing(false)}
+          onSave={async (next) => {
+            const err = await save(next);
+            if (!err) {
+              setEditing(false);
+              setMapped(true);
+            }
+            return err;
+          }}
+        />
+      ) : null}
       <Stack space="space.200">
         <ConfirmToggle
           label="Require an independent reviewer"

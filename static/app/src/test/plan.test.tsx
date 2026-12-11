@@ -41,7 +41,7 @@ describe('PlanTab', () => {
     expect(await screen.findByText('Teamwork Graph is unavailable right now. Suggesting item owners.')).toBeTruthy();
     expect(screen.queryByText('from Teamwork Graph')).toBeNull();
     expect(screen.getByRole('button', { name: 'Create tasks' })).toBeTruthy();
-    expect(screen.getByText('6 items to re-verify, ordered by severity.')).toBeTruthy();
+    expect(screen.getByText('6 items to re-verify, ordered by severity, then risk.')).toBeTruthy();
   });
 
   it('nothing to re-verify after the scenario ends', async () => {

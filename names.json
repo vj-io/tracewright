@@ -217,7 +217,8 @@
     "DIRECTION",
     "WORD_ADDED",
     "WORD_REMOVED",
-    "WORD_CHANGED"
+    "WORD_CHANGED",
+    "PROTECTED_TERM"
   ],
   "gapRules": [
     "NO_TEST",

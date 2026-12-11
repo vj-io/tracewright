@@ -2,7 +2,8 @@
 // Engine spec section 10: re-verification plan.
 import { compareKeys } from './graph';
 import { latestChangesOnLink } from './proof';
-import type { Artifact, Change, Link, LinkState, Severity } from './types';
+import { changeRisk } from './risk';
+import type { Artifact, Change, ChangeRisk, Link, LinkState, Severity } from './types';
 
 /** Most tasks created per call (spec 10, ER-18). */
 export const MAX_TASKS_PER_CALL = 25;
@@ -16,6 +17,8 @@ export type PlanEntry = {
   state: LinkState;
   changeId?: string;
   severity: Severity;
+  /** Risk of the change behind a suspect link; absent for failed and unproven links. */
+  risk?: ChangeRisk;
   reason: string;
   owner?: { accountId: string; source: OwnerSource };
   note?: string;
@@ -58,10 +61,20 @@ export function buildPlan(input: PlanInput): PlanEntry[] {
       type === 'rerun' && change && change.artifactId === link.to
         ? ` Update ${key(link.from)} for it, have the bench name revision ${change.toRevision}, or confirm the link.`
         : '';
+    const risk = state === 'suspect' && change ? changeRisk(change.classification, change.reasons ?? [], !!change.escalatedAt) : undefined;
+    // Wording only: a reviewer's confirmation with a note is the quick path, so the plan offers it first.
+    const rerunToo =
+      type !== 'rerun' || !change
+        ? ''
+        : change.artifactId === link.to
+          ? `, or re-run ${key(link.from)} with the bench naming revision ${change.toRevision}`
+          : `, or re-run ${key(link.from)}`;
     const reason =
       state === 'suspect'
         ? change
-          ? `${key(change.artifactId)} changed to revision ${change.toRevision}.${howToRerun}`
+          ? risk === 'low'
+            ? `Reworded only: ${key(change.artifactId)} changed to revision ${change.toRevision}. A reviewer can confirm the link with a note${rerunToo}.`
+            : `${key(change.artifactId)} changed to revision ${change.toRevision}.${howToRerun}`
           : 'The evidence predates the current revisions.'
         : REASONS[type][state];
     const entry: PlanEntry = {
@@ -73,6 +86,7 @@ export function buildPlan(input: PlanInput): PlanEntry[] {
       reason,
     };
     if (change) entry.changeId = change.id;
+    if (risk) entry.risk = risk;
 
     let owner: PlanEntry['owner'];
     if (type === 'rerun') {
@@ -93,10 +107,12 @@ export function buildPlan(input: PlanInput): PlanEntry[] {
     return [entry];
   });
 
-  // Severity desc, rerun before reconfirm, then keys ascending.
+  // Severity desc, a reworded change after the rest, rerun before reconfirm, then keys ascending.
+  const low = (p: PlanEntry) => Number(p.risk === 'low');
   return entries.sort(
     (a, b) =>
       b.severity - a.severity ||
+      low(a) - low(b) ||
       (a.type === b.type ? 0 : a.type === 'rerun' ? -1 : 1) ||
       compareKeys(key(a.link.from), key(b.link.from)) ||
       compareKeys(key(a.link.to), key(b.link.to)) ||

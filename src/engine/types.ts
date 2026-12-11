@@ -1,9 +1,9 @@
 // Status: run locally
 // Plain data the engine works on. Ids are Jira ids (issue id, issue link id) or ids the
 // caller generated; times are ISO 8601 UTC strings. The backend maps these to the API types.
-import type { Classification, GapRule, Kind, LinkState, LinkType, RuleHit, Severity } from '../shared/types';
+import type { ChangeRisk, Classification, GapRule, Kind, LinkState, LinkType, RuleHit, Severity } from '../shared/types';
 
-export type { Classification, GapRule, Kind, LinkState, LinkType, RuleHit, Severity };
+export type { ChangeRisk, Classification, GapRule, Kind, LinkState, LinkType, RuleHit, Severity };
 
 /** A trace item: a Jira issue with a kind (a tw_artifact row). */
 export type Artifact = {
@@ -36,6 +36,8 @@ export type Change = {
   escalatedAt?: string;
   escalatedBy?: string;
   escalationReason?: string;
+  /** The stored rule hits, for the risk rank; absent reads as high risk. */
+  reasons?: RuleHit[];
 };
 
 /** Map of artifact id to the revision a piece of evidence applies to. */

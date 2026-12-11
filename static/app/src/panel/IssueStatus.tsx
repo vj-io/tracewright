@@ -5,7 +5,7 @@ import { Box, Inline, Stack, Text } from '@atlaskit/primitives';
 import Spinner from '@atlaskit/spinner';
 import type { ChangeSummary, LinkState, PanelView } from '@shared/types';
 import { ResolverView } from '../components/states';
-import { Note, RelTime, SkeletonBar, StateLozenge, Term } from '../components/ui';
+import { Note, RelTime, RiskLozenge, SkeletonBar, StateLozenge, Term } from '../components/ui';
 import { ruleWord, shortReasons } from '../format';
 import { usePanel } from './IssuePanel';
 
@@ -35,7 +35,7 @@ export function IssueStatus({ issueKey }: { issueKey: string }) {
   );
 }
 
-/** "Semantic: number 20 → 30" or "Editorial: spelling", the words the panel's banner and notice use. */
+/** "Semantic: number 20 → 30 · 2 minutes ago" then the risk badge, or "Editorial: spelling", the words the panel's banner and notice use. */
 function ChangeLine({ change }: { change: ChangeSummary }) {
   const semantic = change.classification === 'semantic';
   const what = semantic ? shortReasons(change.reasons) : change.reasons.map((h) => ruleWord(h.rule)).join(', ') || 'formatting only';
@@ -44,6 +44,12 @@ function ChangeLine({ change }: { change: ChangeSummary }) {
       <Term term={change.classification}>{semantic ? 'Semantic' : 'Editorial'}</Term>
       {`: ${what} · `}
       <RelTime iso={change.at} />
+      {change.risk ? (
+        <>
+          {' '}
+          <RiskLozenge risk={change.risk} />
+        </>
+      ) : null}
     </Text>
   );
 }

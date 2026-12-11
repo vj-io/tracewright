@@ -31,6 +31,7 @@ const RULE_WORDS: Record<string, string> = {
   WORD_ADDED: 'word added',
   WORD_REMOVED: 'word removed',
   WORD_CHANGED: 'word changed',
+  PROTECTED_TERM: 'protected term',
 };
 
 export function ruleWord(rule: string): string {

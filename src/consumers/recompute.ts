@@ -363,7 +363,8 @@ async function refreshEffSeverity(projectId: string) {
 
 // ---------- evidence ----------
 
-async function processEvidence(evidenceId: string) {
+/** The `evidence` event. Idempotent: a run whose covers already hold its test is only re-evaluated, which changes nothing. */
+export async function processEvidence(evidenceId: string) {
   const evidence = await sql.getEvidence(evidenceId);
   if (!evidence) return;
   if (evidence.kind === 'run' && evidence.testIssueId) {

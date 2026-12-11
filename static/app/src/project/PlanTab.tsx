@@ -10,7 +10,7 @@ import type { PlanItem, TeamContext } from '@shared/types';
 import { call } from '../api';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { ResolverView } from '../components/states';
-import { IssueKey, ItemRef, SeverityText } from '../components/ui';
+import { IssueKey, ItemRef, RiskLozenge, SeverityText } from '../components/ui';
 import { plural } from '../format';
 import { useResolver } from '../hooks';
 
@@ -67,7 +67,7 @@ export function PlanTab({ projectKey, fixVersion }: { projectKey: string; fixVer
           return (
             <Stack space="space.200">
               <Inline spread="space-between" alignBlock="center" shouldWrap>
-                <Text>{`${plural(items.length, 'item')} to re-verify, ordered by severity.`}</Text>
+                <Text>{`${plural(items.length, 'item')} to re-verify, ordered by severity, then risk.`}</Text>
                 {toCreate > 0 ? (
                   <Button appearance="primary" onClick={() => setConfirming(true)}>
                     Create tasks
@@ -146,7 +146,19 @@ function PlanTable({ items }: { items: PlanItem[] }) {
               </Inline>
             ),
           },
-          { key: 'why', content: i.reason },
+          {
+            key: 'why',
+            content: i.risk ? (
+              <Stack space="space.050">
+                <span>
+                  <RiskLozenge risk={i.risk} />
+                </span>
+                <Text>{i.reason}</Text>
+              </Stack>
+            ) : (
+              i.reason
+            ),
+          },
           { key: 'sev', content: <SeverityText value={i.effSeverity} /> },
           {
             key: 'owner',

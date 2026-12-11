@@ -39,6 +39,7 @@ describe('renderImpactRecord (spec 11)', () => {
         '',
         'Classification',
         'Semantic (NUMBER): only format changes and spelling fixes are editorial. Revision 1 → 2.',
+        'Risk: high (number 20 → 30)',
         '',
         'Links now suspect (6)',
         '- VENT-8 implements VENT-4',

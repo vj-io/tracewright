@@ -1,20 +1,19 @@
 # Tracewright manifest
 # Status: deployed to development and production; the production build was installed from the
 # sharing link on a fresh Jira site and walked through JUDGES.md steps 1 to 6 (2026-12-11).
-# Registered app id. Online lint: 0 errors, 1 warning (app.rovo, required from 5 Jan 2027; the CLI schema
-# still rejects the block, see docs/spikes.md F1).
+# Registered app id. Online lint: no issues (app.rovo, required for rovo:mcp from 5 Jan 2027, is set;
+# see docs/spikes.md F1).
 app:
   id: ari:cloud:ecosystem::app/5958ea93-dc3e-428e-8277-5355c65141c9
   runtime:
     name: nodejs24.x
-  # Restore when the Forge CLI accepts it (Forge CLI 16.1.0 rejects it: docs/spikes.md F1):
-  # rovo:
-  #   tag: twright
-  #   description: Shows what a requirement change left unproven and what re-proves it.
-  #   keywords:
-  #     - traceability
-  #     - impact
-  #     - evidence
+  rovo:
+    tag: twright
+    description: Shows what a requirement change left unproven and what re-proves it.
+    keywords:
+      - traceability
+      - impact
+      - evidence
 modules:
   jira:issuePanel:
     - key: tw-proof-panel
@@ -264,8 +263,9 @@ modules:
       function: actCheckProposedEdit
       actionVerb: GET
       description: Before an edit is made, says whether proposed new text for a
-        traced item is editorial or semantic, which rules fired, and which links
-        would lose their proof. Saves nothing.
+        traced item is editorial or semantic, its risk (high, or low when only
+        wording changed), which rules fired, and which links would lose their
+        proof. Saves nothing.
       inputs:
         issueKey:
           title: Issue key

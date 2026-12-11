@@ -60,10 +60,19 @@ export type LinkView = {
 
 export type RuleHit = { rule: string; before?: string; after?: string };
 
+/**
+ * Which semantic changes to check first, from the stored rule hits: 'high' when a number, unit, limit,
+ * modal, negation, condition, direction word or protected term changed, the text was too large to compare,
+ * or a person escalated the change; 'low' when only wording changed. Both still make links suspect.
+ */
+export type ChangeRisk = 'high' | 'low';
+
 export type ChangeSummary = {
   changeId: string;
   issueKey: string;
   classification: Classification;
+  /** Semantic changes only. */
+  risk?: ChangeRisk;
   reasons: RuleHit[];
   fromRevision: number;
   toRevision: number;
@@ -105,6 +114,8 @@ export type Readiness = {
   percent: number | null;
   gate: 'ready' | 'not-ready';
   counts: { units: number; proven: number; suspect: number; failed: number; unproven: number };
+  /** The suspect links split by the risk of the change behind each; a link with no known change counts as high. */
+  suspectRisk?: { high: number; low: number };
   blockers: LinkView[];
   gaps: { rule: GapRule; item: ArtifactRef }[];
   hiddenCount: number;
@@ -119,6 +130,8 @@ export type PlanItem = {
   link: LinkView;
   reason: string;
   effSeverity: Severity;
+  /** The risk of the change that made the link suspect; absent for failed or unproven links. */
+  risk?: ChangeRisk;
   suggestedOwner?: {
     accountId: string;
     displayName: string;

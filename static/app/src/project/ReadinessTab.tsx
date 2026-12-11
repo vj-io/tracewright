@@ -175,14 +175,19 @@ function Hero({ data, action }: { data: Readiness; action: ReactNode }) {
             <TermHelp terms={['readiness', 'gate']} />
           </Inline>
         </Stack>
-        <StateBar counts={c} />
+        <StateBar counts={c} suspectRisk={data.suspectRisk} />
       </Stack>
     </Box>
   );
 }
 
-export function StateBar({ counts }: { counts: Readiness['counts'] }) {
-  const label = ORDER.map((s) => `${counts[s]} ${s}`).join(', ');
+/** "(6 high risk, 3 low risk)" after the suspect count; nothing when no link is suspect. */
+export const riskSplit = (counts: Readiness['counts'], split?: Readiness['suspectRisk']) =>
+  split && counts.suspect > 0 ? `(${split.high} high risk, ${split.low} low risk)` : '';
+
+export function StateBar({ counts, suspectRisk }: { counts: Readiness['counts']; suspectRisk?: Readiness['suspectRisk'] }) {
+  const split = riskSplit(counts, suspectRisk);
+  const label = ORDER.map((s) => `${counts[s]} ${s}${s === 'suspect' && split ? ` ${split}` : ''}`).join(', ');
   return (
     <Stack space="space.100">
       <div className="tw-bar" role="img" aria-label={`Link states: ${label}`}>
@@ -205,6 +210,11 @@ export function StateBar({ counts }: { counts: Readiness['counts'] }) {
             <Text size="small" weight="bold">
               {String(counts[s])}
             </Text>
+            {s === 'suspect' && split ? (
+              <Text size="small" color="color.text.subtle">
+                {split}
+              </Text>
+            ) : null}
           </Inline>
         ))}
       </Inline>

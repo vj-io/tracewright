@@ -43,3 +43,19 @@ export function openReleasePage(projectKey: string, tab?: string): void {
 export function openSetupPage(): void {
   void router.navigate({ target: 'module', moduleKey: 'tw-setup-page' });
 }
+
+/**
+ * The Setup page's path on the site, /jira/settings/apps/<appId>/<environmentId>, or null when the bridge context
+ * lacks either id. The app id is the segment after "extension/" in localId
+ * (ari:cloud:ecosystem::extension/<appId>/<environmentId>/static/<moduleKey>).
+ */
+export function setupPath(ctx: { localId?: string; environmentId?: string }): string | null {
+  const appId = /^ari:cloud:ecosystem::extension\/([\w-]+)\//.exec(ctx.localId ?? '')?.[1];
+  const env = ctx.environmentId ?? '';
+  return appId && /^[\w-]+$/.test(env) ? `/jira/settings/apps/${appId}/${env}` : null;
+}
+
+/** Opens a page of this Jira site, by path, in the same tab. */
+export function openSitePath(path: string): void {
+  void router.navigate(path);
+}

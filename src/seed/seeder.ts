@@ -5,7 +5,7 @@ import { consumerJira, JiraError, JiraRateLimitError, standardIssueType, textToA
 import { getSeedStatus, setSeedStatus, type SeedStatus } from '../adapters/kvs';
 import { pushRecompute } from '../adapters/queue';
 import * as sql from '../adapters/sql';
-import { jiraLinksOf, syncIssue } from '../consumers/recompute';
+import { jiraLinksOf, processEvidence, syncIssue } from '../consumers/recompute';
 import { AppError } from '../lib/envelope';
 import { newId } from '../lib/ids';
 import { toIso } from '../lib/time';
@@ -142,7 +142,7 @@ async function seed(status: SeedStatus): Promise<void> {
   // Register through the same code path as product events: items, trace links, baselines.
   for (const a of VX200.artifacts) await syncIssue(idMap[a.ref]);
 
-  await recordRuns(
+  const runs = await recordRuns(
     VX200.evidence.map((r) => ({
       projectId: status.projectId,
       testIssueId: idMap[r.test],
@@ -156,6 +156,10 @@ async function seed(status: SeedStatus): Promise<void> {
       actorAccountId: null,
     })),
   );
+  // Processed here, through the evidence event's own handler, so the demo is complete when the job says done
+  // instead of climbing while nine queued events drain. Duplicates from a resumed job are processed too; the
+  // evidence events recordRuns queued then find nothing to do.
+  for (const run of runs) await processEvidence(run.evidenceId);
 
   const now = toIso(new Date());
   status.createdAt = now;
