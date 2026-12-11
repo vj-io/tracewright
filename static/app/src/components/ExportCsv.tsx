@@ -79,6 +79,7 @@ function ExportModal({ what, outcome, onRetry, onClose }: { what: string; outcom
                   value={file.csv}
                   isReadOnly
                   isMonospaced
+                  wrap="off"
                   minimumRows={8}
                   maxHeight="40vh"
                   resize="vertical"

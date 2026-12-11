@@ -4,6 +4,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { App } from '../App';
+import { GLOSSARY } from '../components/glossary';
 import { NOT_TRACED, PANEL_HINT } from '../panel/IssueStatus';
 import { mockUrl } from './util';
 
@@ -28,6 +29,10 @@ describe('issue sidebar status', () => {
     expect(visibleText(line)).toMatch(/^Semantic: number 20 → 30 · /);
     expect(screen.getByText(PANEL_HINT)).toBeTruthy();
     expect(screen.queryByText(NOT_TRACED)).toBeNull();
+    // Each lozenge is a focusable term whose description is its glossary definition.
+    const term = screen.getByText('Suspect 6').closest('.tw-term')!;
+    expect(term.getAttribute('tabindex')).toBe('0');
+    expect(document.getElementById(term.getAttribute('aria-describedby')!)?.textContent).toBe(GLOSSARY.suspect.definition);
   });
 
   it('after the tests pass again, the counts move: proven, failed and suspect', async () => {

@@ -5,7 +5,7 @@ import { Box, Inline, Stack, Text } from '@atlaskit/primitives';
 import Spinner from '@atlaskit/spinner';
 import type { ChangeSummary, LinkState, PanelView } from '@shared/types';
 import { ResolverView } from '../components/states';
-import { Note, RelTime, SkeletonBar, StateLozenge, Term, TermHelp } from '../components/ui';
+import { Note, RelTime, SkeletonBar, StateLozenge, Term } from '../components/ui';
 import { reasonsText, ruleWord } from '../format';
 import { usePanel } from './IssuePanel';
 
@@ -53,10 +53,13 @@ function StatusBody({ data }: { data: PanelView }) {
   return (
     <Stack space="space.100">
       <Inline space="space.075" alignBlock="center" shouldWrap rowSpace="space.075">
+        {/* One short tooltip per lozenge: the sidebar frame is only as tall as its content, so a
+            tooltip holding all four definitions would be cut off. */}
         {STATES.map((s) => (
-          <StateLozenge key={s} state={s} count={data.links.filter((l) => l.state === s).length} />
+          <Term key={s} term={s}>
+            <StateLozenge state={s} count={data.links.filter((l) => l.state === s).length} />
+          </Term>
         ))}
-        <TermHelp terms={STATES} />
       </Inline>
       {data.pending ? (
         <Inline space="space.075" alignBlock="center">
