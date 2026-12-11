@@ -13,6 +13,9 @@
 //   the output is a Webster's headword or a rule-made form of one, so the list carries the
 //   headwords' public-domain status and no Apple word data. British forms matter: engine spec
 //   vector 17 ("apnoea" to "apnea") must read as two real words.
+// - Not byte-for-byte repeatable: two runs on one Mac (11 Dec 2026) differed by 9 nonsense forms
+//   such as "toppyest", which the spell checker accepted in one run only. An extra word only
+//   makes the classifier more cautious, so review a regenerated list by its diff.
 //
 // Needs macOS with the `swift` command. Usage: node scripts/word-list.mjs
 import { spawnSync } from 'node:child_process';
