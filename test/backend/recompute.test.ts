@@ -202,6 +202,69 @@ describe('recompute: link events', () => {
   });
 });
 
+describe('recompute: links re-created after a change', () => {
+  const linkEvent = (linkId: string, source: string, destination: string, eventType: string) => ({
+    body: { type: 'link', linkId, sourceIssueId: source, destinationIssueId: destination, eventType },
+  });
+  async function recreate(from: string, to: string, fromKey: string, toKey: string) {
+    const old = linkBetween(from, to);
+    jira.links.delete(old.linkId);
+    await recompute(linkEvent(old.linkId, ids[from], ids[to], 'avi:jira:deleted:issuelink'));
+    await link(fromKey, toKey);
+    const fresh = [...jira.links.values()].at(-1)!;
+    await recompute(linkEvent(fresh.id, ids[from], ids[to], 'avi:jira:created:issuelink'));
+    return fresh.id;
+  }
+  const run = (testIssueId: string, testKey: string, externalRunId: string, runAt: string) =>
+    recordRuns([
+      { projectId: '10000', testIssueId, testKey, source: 'bench', reportUrl: null, summary: 'ok', actorAccountId: null, result: 'pass', externalRunId, runAt },
+    ]);
+  const drain = async () => {
+    for (const e of queued.splice(0).filter((q) => q.queue === 'tw-recompute')) await recompute({ body: e.body });
+  };
+
+  it('re-proves nothing: the design link gets no baseline, and a re-run of the unchanged test covers the old text', async () => {
+    await smallGraph();
+    at('2026-12-19T06:02:11Z');
+    editDescription('VENT-3', 'within 20 s', 'within 30 s', 'marco');
+    await recompute(issueEvent(ids.R1, 'marco'));
+
+    at('2026-12-19T06:05:00Z');
+    const design = await recreate('R1', 'C1', 'VENT-3', 'VENT-2');
+    expect(db.links.get(design)).toMatchObject({ linkType: 'implements', state: 'unproven' });
+    expect([...db.evidence.values()].filter((e) => e.linkId === design)).toHaveLength(0);
+
+    const test = await recreate('T1', 'R1', 'VENT-4', 'VENT-3');
+    at('2026-12-19T06:10:00Z');
+    const [rerun] = await run(ids.T1, 'VENT-4', 'rerun', '2026-12-19T06:09:00Z');
+    await drain();
+    expect(db.evidence.get(rerun.evidenceId)!.covers).toEqual({ [ids.T1]: 1, [ids.R1]: 1 });
+    expect(db.links.get(test)!.state).not.toBe('proven');
+  });
+
+  it('still proves a link to a test written after the change, and still baselines links between unchanged items', async () => {
+    await smallGraph();
+    at('2026-12-19T06:02:11Z');
+    editDescription('VENT-3', 'within 20 s', 'within 30 s', 'marco');
+    await recompute(issueEvent(ids.R1, 'marco'));
+    at('2026-12-19T06:05:00Z');
+    const t2 = await issue('TEST: Alarm at 30 s', 'Measure the alarm against the 30 s limit.', ['tw-test']);
+    await recompute(issueEvent(t2.id));
+    ids.T2 = t2.id;
+    await link(t2.key, 'VENT-3');
+    const fresh = [...jira.links.values()].at(-1)!;
+    await recompute(linkEvent(fresh.id, t2.id, ids.R1, 'avi:jira:created:issuelink'));
+    at('2026-12-19T06:10:00Z');
+    const [first] = await run(t2.id, t2.key, 'first', '2026-12-19T06:09:00Z');
+    await drain();
+    expect(db.evidence.get(first.evidenceId)!.covers).toEqual({ [t2.id]: 1, [ids.R1]: 2 });
+    expect(db.links.get(fresh.id)!.state).toBe('proven');
+
+    const design = await recreate('C1', 'H1', 'VENT-2', 'VENT-1');
+    expect(db.links.get(design)!.state).toBe('proven');
+  });
+});
+
 describe('recompute: evidence events', () => {
   it('stamps the revisions the test was written for: only a run after the test is updated re-proves the link', async () => {
     await smallGraph();

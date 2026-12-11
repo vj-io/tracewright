@@ -9,7 +9,7 @@ Tracewright is a Forge app for Jira. It sorts every edit to a traced issue by fi
 
 ## Connect
 
-Point an MCP client at `https://mcp.atlassian.com/forge/5958ea93-dc3e-428e-8277-5355c65141c9` and sign in with the Atlassian account. A site admin must first switch the tools on: admin.atlassian.com, Apps, Sites, the site, Connected apps, Tracewright.
+Point an MCP client at `https://mcp.atlassian.com/forge/5958ea93-dc3e-428e-8277-5355c65141c9` and sign in with the Atlassian account. An organisation admin must first switch the tools on: admin.atlassian.com, Apps, Sites, the site, Connected apps, Tracewright.
 
 - Claude Code: `claude mcp add --transport http tracewright https://mcp.atlassian.com/forge/5958ea93-dc3e-428e-8277-5355c65141c9`, then `/mcp`.
 

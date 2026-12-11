@@ -231,6 +231,12 @@ async function reconcileLinks(self: ArtifactRecord, issue: JiraIssue): Promise<b
     const old = stored.get(link.id);
     if (old && old.fromIssueId === link.from && old.toIssueId === link.to && old.linkType === link.type) continue;
     const dependent = byId.get(link.from)!;
+    const other = byId.get(link.to)!;
+    // A link first seen after either end changed meaning claims the new text, so it must earn its proof: a design link
+    // gets no baseline and waits for a confirmation (which the independence rule checks), and a test link counts from
+    // when its test was first seen. Deleting and re-creating a link in Jira then re-proves nothing.
+    const afterChange = !old && (dependent.revision > 1 || other.revision > 1);
+    const firstSeen = dependent.createdAt > other.createdAt ? dependent.createdAt : other.createdAt;
     await sql.upsertLink({
       linkId: link.id,
       projectId: dependent.projectId,
@@ -243,15 +249,15 @@ async function reconcileLinks(self: ArtifactRecord, issue: JiraIssue): Promise<b
       provenAt: old?.provenAt ?? null,
       taskIssueKey: old?.taskIssueKey ?? null,
       taskForChangeId: old?.taskForChangeId ?? null,
-      createdAt: old?.createdAt ?? now,
+      createdAt: old?.createdAt ?? (afterChange && link.type === 'verifies' ? firstSeen : now),
       updatedAt: now,
     });
     changed = true;
     if (old) continue;
-    const ends = { from: dependent.issueKey, to: byId.get(link.to)!.issueKey };
-    // A design link is proven from the moment it is first seen (engine spec 6).
+    const ends = { from: dependent.issueKey, to: other.issueKey };
+    // A design link is proven from the moment it is first seen (engine spec 6), unless an end has already changed.
     let baselineEvidenceId: string | undefined;
-    if (link.type !== 'verifies') {
+    if (link.type !== 'verifies' && !afterChange) {
       const evidenceId = (baselineEvidenceId = newId());
       const covers = stampLink(link, (id) => byId.get(id)!.revision);
       await sql.insertEvidence({
