@@ -1,6 +1,6 @@
 # Spikes and platform findings
 
-Status: offline findings only. Nothing here was run against a live Atlassian site. Spikes S1 to S7 (see `names.json` → `spikes`) still need a logged-in developer and a demo site.
+Status, 11 December 2026: the app runs as a development install on a Forge demo site. These steps from "Needs a live site to confirm" worked there and are recorded in the demo film: 1 (install and migration), 3 (Load demo, readiness 95%), 5 (a user's edit of VENT-8 classified semantic, with the impact record and the editor's name), 11 (two bench runs posted with the token were accepted and turned links proven) and 12 (a Rovo question answered with the same numbers). An MCP `tools/call` to `get-release-readiness` returned the same readiness. The other steps were not checked one by one. The Teamwork Graph write path (14) was not run: the connector is not connected on the demo site. The offline findings below are unchanged.
 
 ## Offline findings
 
