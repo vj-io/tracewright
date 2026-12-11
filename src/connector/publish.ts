@@ -6,7 +6,7 @@ import type { EvidenceRecord } from '../adapters/sql';
 
 /** setObjects accepts at most 100 objects per call (SDK MAX_BULK_OBJECTS). */
 export const GRAPH_BATCH_SIZE = 100;
-/** The SDK README uses '1.0'; the API spec draft said '2.0'. To be confirmed in spike S5. */
+/** The SDK README uses '1.0'; the API spec draft said '2.0'. Not seen live: the connector was never connected. */
 const SCHEMA_VERSION = '1.0';
 const ID_PREFIX = 'tw-evidence-';
 

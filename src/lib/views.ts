@@ -107,6 +107,7 @@ export function linkView(l: LinkRecord, viewer: Viewer, ctx: LinkContext): LinkV
     view.provenBy = {
       evidenceId: e.evidenceId,
       kind: e.kind,
+      source: e.source,
       at: e.runAt,
       ...(e.actorAccountId ? { by: nameOf(ctx.names, e.actorAccountId) } : {}),
       summary: e.summary || defaultSummary(e),

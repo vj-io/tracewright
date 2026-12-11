@@ -142,7 +142,10 @@ export const setupResolvers: Pick<
     const summary = optionalText(payload.summary, 'summary', MAX_SUMMARY_LENGTH);
     const test = await sql.getArtifactByKey(testKey);
     if (!test || test.kind !== 'test') throw new AppError('VALIDATION', `${testKey} is not a test that Tracewright traces.`);
-    // The bench's own code path, so a simulated run is stored and stamped exactly like a real one.
+    // A simulated run proves links, so it is accepted only in the demo project; elsewhere proof needs a real bench run.
+    if ((await getSeedStatus())?.projectId !== test.projectId)
+      throw new AppError('VALIDATION', `Simulated runs are accepted only for tests in the demo project. Post a real run of ${test.issueKey} to the bench web trigger.`);
+    // The bench's own code path, so a simulated run is stored and stamped like a real one; its source stays "simulated" and every screen shows it.
     const [stored] = await recordRuns([
       {
         projectId: test.projectId,

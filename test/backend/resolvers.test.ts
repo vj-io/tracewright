@@ -271,6 +271,19 @@ describe('setup resolvers', () => {
     expect(await call('simulateBenchRun', { testKey: 'VENT-8', result: 'pass' })).toMatchObject({ ok: false, error: { code: 'VALIDATION' } });
   });
 
+  it('simulateBenchRun refuses a test outside the demo project, and the link view names a simulated run', async () => {
+    await seedVx200();
+    const seed = kv.get('seed:status') as { projectId: string };
+    kv.set('seed:status', { ...seed, projectId: 'some-other-project' });
+    const refused = await call('simulateBenchRun', { testKey: 'VENT-15', result: 'pass' });
+    expect(refused).toMatchObject({ ok: false, error: { code: 'VALIDATION', message: expect.stringContaining('demo project') } });
+    kv.set('seed:status', seed);
+    await call('simulateBenchRun', { testKey: 'VENT-15', result: 'pass' });
+    await drain({ recompute });
+    const panel = await call('getPanel', { issueKey: 'VENT-15' });
+    expect(panel.data.links.filter((l: { provenBy?: { source?: string } }) => l.provenBy?.source === 'simulated').length).toBeGreaterThan(0);
+  });
+
   it('getSetup shows the seed, the job and the bench', async () => {
     await seedVx200();
     const res = await call('getSetup');

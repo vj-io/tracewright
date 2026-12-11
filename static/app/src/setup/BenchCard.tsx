@@ -98,7 +98,7 @@ export function BenchCard({ setup }: { setup: SetupView }) {
       <Stack space="space.150">
         <SubHeading>Simulate bench run</SubHeading>
         <Text size="small" color="color.text.subtle">
-          Records a run exactly as the bench would, marked as simulated.
+          For the demo project only. Records a run as the bench would, and every screen marks it as simulated.
         </Text>
         <Inline space="space.300" alignBlock="start" shouldWrap rowSpace="space.150">
           <Stack space="space.050">

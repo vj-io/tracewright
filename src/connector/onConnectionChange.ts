@@ -6,7 +6,7 @@ import { toIso } from '../lib/time';
 
 type ConnectionChange = { action?: string; connectionId?: string };
 
-// The payload shape is to be confirmed in spike S5, so the fields are read at the top level or under `payload`.
+// The payload shape was not seen live (the connector was never connected), so the fields are read at the top level or under `payload`.
 export async function onConnectionChange(event: ConnectionChange & { payload?: ConnectionChange }): Promise<void> {
   const change = event.payload ?? event;
   if (change.action === 'DELETED') {

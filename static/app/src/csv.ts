@@ -54,7 +54,7 @@ export function traceMatrixCsv(links: LinkView[]): string {
       kindOf(l.to),
       STATE_LABEL[l.state],
       sevs.length ? Math.max(...sevs) : '',
-      p && !confirmed ? p.summary : '',
+      p && !confirmed ? (p.source === 'simulated' ? `[simulated] ${p.summary}` : p.source === 'seed' ? `[demo data] ${p.summary}` : p.summary) : '',
       result,
       p && !confirmed ? p.at : '',
       confirmed ? (p.by ?? '') : '',

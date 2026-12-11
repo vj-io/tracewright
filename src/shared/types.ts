@@ -45,6 +45,8 @@ export type LinkView = {
   provenBy?: {
     evidenceId: string;
     kind: 'run' | 'attestation' | 'baseline';
+    /** Where the evidence came from: a real bench or CI run, a run simulated from the Setup page, or the demo seed. */
+    source?: 'bench' | 'simulated' | 'manual' | 'seed';
     at: string;
     by?: string;
     summary: string;

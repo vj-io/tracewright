@@ -121,8 +121,8 @@ Open `http://127.0.0.1:5173/` with URL parameters: `module` (`tw-proof-panel`, `
 
 | Command | Result at this commit |
 |---|---|
-| `npm test` | 338 tests in 27 files: 173 rule engine tests in 10 files, plus adapters, resolvers, consumers, actions, web trigger, seeder and scenario |
-| `npm --prefix static/app test` | 196 tests in 15 files (jsdom, mock bridge) |
+| `npm test` | 339 tests in 27 files: 173 rule engine tests in 10 files, plus adapters, resolvers, consumers, actions, web trigger, seeder and scenario |
+| `npm --prefix static/app test` | 198 tests in 16 files (jsdom, mock bridge) |
 | `npm run audit:claims`, `audit:names`, `audit:append-only` | Source checks: no claim words, canonical names, append-only audit |
 
 `test/backend/scenario.e2e.test.ts` runs the reference scenario in memory with fakes at the adapter boundary and the real seeder, consumers and resolvers: seed 95%, typo fix 95%, 20 s to 30 s 70%, bench runs 75%, a failing test fixed 83%, three confirmations by a second person 95%, one impact record comment in all. Fakes prove the code agrees with itself. The checks that need a real site are listed in `docs/spikes.md` under "Needs a live site to confirm".
@@ -143,7 +143,7 @@ Open `http://127.0.0.1:5173/` with URL parameters: `module` (`tw-proof-panel`, `
 - Content over 20,000 characters is classified semantic without a diff.
 - Similar products exist. Requirements apps for Jira offer suspect links, and quality-system products cover medical-device traceability.
 - Tracewright supports a quality system. It does not make a product meet a regulation or a standard, and it is not a qualified or approved tool.
-- The app has not been checked against a live Atlassian site by the authors of this text at the commit described here. See `docs/spikes.md`. Status after deployment: pending.
+- Checked live on 11 December 2026: the production build, installed from the sharing link on a fresh site, through `JUDGES.md` steps 1 to 6; a Rovo question and an MCP call on the development install. Not run live: the Teamwork Graph write path (the connector publishes to the whole workspace) and the permission filter for a user who cannot see one of the linked issues. See `docs/spikes.md`.
 
 ## Licence
 

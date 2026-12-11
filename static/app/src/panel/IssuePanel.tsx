@@ -263,6 +263,9 @@ function PanelSkeleton() {
 
 // ---- Links table ---------------------------------------------------------------------------
 
+/** Said next to a run that did not come from a real bench or CI job. */
+const RUN_SOURCE: Record<string, string> = { bench: '', manual: '', simulated: ' (simulated from Setup)', seed: ' (demo data)' };
+
 const ATTEST_LABEL = (l: LinkView) => (l.type === 'verifies' ? 'Record manual re-verification' : 'Confirm link');
 
 function ProvenBy({ link }: { link: LinkView }) {
@@ -271,7 +274,11 @@ function ProvenBy({ link }: { link: LinkView }) {
     return <Text size="small"><RelTime iso={link.suspectSince.at} prefix="Suspect since " /></Text>;
   if (!p) return <Text size="small" color="color.text.subtle">No evidence yet</Text>;
   const what =
-    p.kind === 'attestation' ? `Confirmed by ${p.by ?? 'a reviewer'}` : p.kind === 'baseline' ? 'Baseline' : link.state === 'failed' ? 'Failed run' : 'Run';
+    p.kind === 'attestation'
+      ? `Confirmed by ${p.by ?? 'a reviewer'}`
+      : p.kind === 'baseline'
+        ? 'Baseline'
+        : `${link.state === 'failed' ? 'Failed run' : 'Run'}${RUN_SOURCE[p.source ?? 'bench']}`;
   return (
     <Stack space="space.0">
       <Text size="small">{what}</Text>
@@ -449,7 +456,7 @@ function EvidenceModal({ link, onClose }: { link: LinkView; onClose: () => void 
   const p = link.provenBy!;
   const rows: [string, string][] = [
     ['Evidence', p.evidenceId],
-    ['Kind', p.kind === 'run' ? 'Verification run' : p.kind === 'attestation' ? 'Confirmation by a person' : 'Baseline'],
+    ['Kind', p.kind === 'run' ? `Verification run${RUN_SOURCE[p.source ?? 'bench']}` : p.kind === 'attestation' ? 'Confirmation by a person' : 'Baseline'],
     ['Recorded', exactTime(p.at)],
     ...(p.by ? ([['By', p.by]] as [string, string][]) : []),
     ['Summary', p.summary],

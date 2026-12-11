@@ -150,6 +150,7 @@ const seedRun = (test: string) => {
   return {
     evidenceId: `ev-${ev.externalRunId}`,
     kind: 'run' as const,
+    source: 'seed' as const,
     at: ev.runAt,
     summary: `Bench run ${ev.externalRunId}: pass`,
   };
@@ -172,6 +173,7 @@ function proof(l: Link, q: Query, st: MockState): Proof {
   const run = (step: number, result: 'pass' | 'fail', summary: string) => ({
     evidenceId: `ev-sim-${l.from}-${step}`,
     kind: 'run' as const,
+    source: 'simulated' as const,
     at: at(q, step),
     summary,
   });
@@ -196,7 +198,7 @@ function proof(l: Link, q: Query, st: MockState): Proof {
   if (posted) {
     p = {
       state: posted.result === 'pass' ? 'proven' : 'failed',
-      provenBy: { evidenceId: posted.evidenceId, kind: 'run', at: posted.at, summary: posted.summary },
+      provenBy: { evidenceId: posted.evidenceId, kind: 'run', source: 'simulated', at: posted.at, summary: posted.summary },
     };
   }
   const att = st.attested.get(l.id);

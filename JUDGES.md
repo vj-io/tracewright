@@ -81,7 +81,7 @@ On a site with Rovo, open Rovo chat, choose **Tracewright Assessor** and ask "Wh
    Claude Code: `claude mcp add --transport http tracewright https://mcp.atlassian.com/forge/5958ea93-dc3e-428e-8277-5355c65141c9`, then run `/mcp` in Claude Code and sign in.
    VS Code (`.vscode/mcp.json`): `{"servers": {"tracewright": {"type": "http", "url": "https://mcp.atlassian.com/forge/5958ea93-dc3e-428e-8277-5355c65141c9"}}}`.
    Any client that supports remote MCP servers with OAuth works the same way.
-3. Call `get-release-readiness` with `projectKey` VENT and `fixVersion` 2.4.0. The installed app's tool names carry no suffix; a development install adds `_development` to each.
+3. Call the tool whose name starts with `get-release-readiness` with `projectKey` VENT and `fixVersion` 2.4.0. On the development install every tool name ends in `_development`; the production install's names were not listed live.
 
 All five tools read stored results and write nothing. Status in the submitted build: checked live on 2026-12-11 with a minimal MCP client (OAuth 2.1, dynamic client registration, PKCE): tools/list returned the five tools (a development install adds the suffix `_development` to each name) and get-release-readiness for VENT 2.4.0 returned 95%, not ready, 1 coverage gap (VENT-14).
 
