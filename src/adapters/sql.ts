@@ -119,9 +119,22 @@ export type AuditRecord = {
 
 type Row = Record<string, any>;
 
-async function select(query: string, params: unknown[]): Promise<Row[]> {
+async function selectOnce(query: string, params: unknown[]): Promise<Row[]> {
   const result = await sql.prepare<Row>(query).bindParams(...params).execute();
   return result.rows as Row[];
+}
+
+/** Forge SQL sometimes answers 502, 503 or 504 (seen on a live site). A read is safe to send once more; a write is not. */
+const isGatewayError = (error: unknown) =>
+  [502, 503, 504].includes((error as { responseDetails?: { status?: number } } | null)?.responseDetails?.status ?? 0);
+
+async function select(query: string, params: unknown[]): Promise<Row[]> {
+  try {
+    return await selectOnce(query, params);
+  } catch (error) {
+    if (!isGatewayError(error)) throw error;
+    return selectOnce(query, params);
+  }
 }
 
 async function write(query: string, params: unknown[]): Promise<number> {

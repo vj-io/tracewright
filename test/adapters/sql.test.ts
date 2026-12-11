@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 type Prepared = { query: string; params: unknown[] };
 const prepared: Prepared[] = [];
 let nextRows: unknown[] = [];
+/** Errors the next executes throw, in order. */
+const failures: unknown[] = [];
 
 vi.mock('@forge/sql', () => ({
   sql: {
@@ -15,7 +17,10 @@ vi.mock('@forge/sql', () => ({
           entry.params = params;
           return statement;
         },
-        execute: async () => ({ rows: nextRows }),
+        execute: async () => {
+          if (failures.length) throw failures.shift();
+          return { rows: nextRows };
+        },
       };
       return statement;
     },
@@ -30,6 +35,7 @@ const EVIL = "x'); DROP TABLE tw_link; --";
 beforeEach(() => {
   prepared.length = 0;
   nextRows = [];
+  failures.length = 0;
 });
 
 function placeholders(query: string): number {
@@ -288,5 +294,34 @@ describe('SQL adapter', () => {
     expect(prepared[0].query).toContain('LIMIT 200');
     await db.listChangesByProject('p', -5);
     expect(prepared[1].query).toContain('LIMIT 1');
+  });
+});
+
+describe('gateway errors', () => {
+  const gateway = (status: number) => Object.assign(new Error('Unexpected error in Forge SQL API request'), { responseDetails: { status } });
+
+  it('tries a read once more after a 502', async () => {
+    failures.push(gateway(502));
+    nextRows = [];
+    await expect(db.getArtifactByKey('VENT-8')).resolves.toBeUndefined();
+    expect(prepared).toHaveLength(2);
+  });
+
+  it('gives up on a read after a second gateway error', async () => {
+    failures.push(gateway(502), gateway(503));
+    await expect(db.getArtifactByKey('VENT-8')).rejects.toThrow('Forge SQL');
+    expect(prepared).toHaveLength(2);
+  });
+
+  it('does not retry a read on other errors', async () => {
+    failures.push(gateway(400));
+    await expect(db.getArtifactByKey('VENT-8')).rejects.toThrow('Forge SQL');
+    expect(prepared).toHaveLength(1);
+  });
+
+  it('never retries a write', async () => {
+    failures.push(gateway(502));
+    await expect(db.upsertArtifact(artifact)).rejects.toThrow('Forge SQL');
+    expect(prepared).toHaveLength(1);
   });
 });
