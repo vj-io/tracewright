@@ -95,6 +95,15 @@ describe('panel content', () => {
     expect(screen.getByText('No test verifies this requirement.')).toBeTruthy();
   });
 
+  it('proven by names a run by its summary; the evidence id stays in the Evidence dialog', async () => {
+    mockUrl('issue=VENT-8&step=1');
+    panel();
+    await screen.findAllByText('Proven');
+    const text = document.body.textContent ?? '';
+    expect(text).toMatch(/Bench run bench-[\w-]+: pass · /);
+    expect(text).not.toMatch(/ev-bench-/);
+  });
+
   it('after the R1 change: banner with the rule hit and six suspect links', async () => {
     mockUrl('issue=VENT-8&step=2');
     panel();

@@ -258,7 +258,7 @@ function ProvenBy({ link }: { link: LinkView }) {
     <Stack space="space.0">
       <Text size="small">{what}</Text>
       <Text size="small" color="color.text.subtle">
-        {p.kind === 'run' ? `${p.evidenceId} · ` : ''}
+        {p.kind === 'run' ? `${p.summary} · ` : ''}
         <RelTime iso={p.at} />
       </Text>
     </Stack>
