@@ -44,7 +44,7 @@ The demo is a small ventilator software project: 3 hazards, 4 risk controls, 7 r
 
 1. Go to **Tracewright setup**, **Evidence bench** card, **Simulate bench run**.
 2. Choose test **VENT-15**, result **Pass**, press **Post run** and confirm. Do the same for **VENT-16** (Pass). Then **VENT-22**, result **Fail**.
-3. After about 20 seconds Readiness reads **75%**. The links of VENT-15 and VENT-16 read Proven without anyone clearing a flag. The two links of VENT-22 read Failed.
+3. After about 20 seconds Readiness reads **75%**. The links of VENT-15 and VENT-16 read Proven without anyone clearing a flag, and their evidence reads **Run (simulated from Setup)**: simulated runs are accepted only in the demo project. The two links of VENT-22 read Failed.
 4. Post **VENT-22**, **Pass**. Readiness reads **83%**.
 5. On the project page open the **Plan** tab. Three **Re-confirm** rows remain: design links that need a person. (Optional: **Create tasks** makes one Jira task per row that has none, labelled `tracewright-reverify`.)
 6. Open **VENT-8**. On a suspect design link press **Confirm link**, type a note under "Note (required)" and confirm. Tracewright refuses: **You made the change that put this link in question. Someone else must confirm it.** This is the independence rule.
