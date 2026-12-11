@@ -109,7 +109,7 @@ describe('summaries', () => {
     await seedAndChangeR1();
     const cone = await actions.actGetImpactCone({ issueKey: 'VENT-8' }, asUser('priya'));
     expect(cone.summary).toBe(
-      'VENT-8 changed from revision 1 to 2 on 2026-12-19 06:02 UTC (NUMBER "20" to "30"). ' +
+      'VENT-8 changed from revision 1 to 2 on 2026-12-19 06:02 UTC, high risk (NUMBER "20" to "30"). ' +
         'The impact cone holds 9 items beyond VENT-8 with score 72.9; 6 links became suspect and 6 are still suspect.',
     );
     const open = await actions.actListOpenProof({ projectKey: 'VENT', fixVersion: '2.4.0' }, asUser('priya'));
@@ -159,7 +159,7 @@ describe('check-proposed-edit', () => {
     expect(res.reasons).toEqual([{ rule: 'NUMBER', before: '20', after: '30' }]);
     expect(res.revisionAfter).toBe(before.revision + 1);
     expect(res.wouldBecomeSuspect).toHaveLength(6);
-    expect(res.summary).toMatch(/^The proposed edit to VENT-8 is a semantic change \(NUMBER "20" to "30"\)\. Saving it would raise VENT-8 to revision 2 and make 6 proven links suspect \(/);
+    expect(res.summary).toMatch(/^The proposed edit to VENT-8 is a semantic change, high risk \(NUMBER "20" to "30"\)\. Saving it would raise VENT-8 to revision 2 and make 6 proven links suspect \(/);
     expect(res.summary).toContain('VENT-15 verifies VENT-8');
     expect(res.summary).toMatch(/Nothing was saved\.$/);
     expect({ revision: vent8().revision, text: vent8().contentText, changes: db.changes.size }).toEqual(before);

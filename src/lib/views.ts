@@ -4,6 +4,7 @@
 import { appJira, userJira, visibleKeys } from '../adapters/jira';
 import * as sql from '../adapters/sql';
 import type { ArtifactRecord, ChangeRecord, EvidenceRecord, ImpactRecord, LinkRecord } from '../adapters/sql';
+import { changeRisk } from '../engine';
 import type { ArtifactRef, ChangeSummary, Cone, ConeNode, LinkState, LinkView } from '../shared/types';
 import type { StoredCone } from './ledger';
 
@@ -126,11 +127,16 @@ export function linkView(l: LinkRecord, viewer: Viewer, ctx: LinkContext): LinkV
   return view;
 }
 
+/** The risk rank of a stored change, from its rule hits and whether a person escalated it. */
+export const riskOf = (c: ChangeRecord) => changeRisk(c.classification, c.reasons, !!c.escalatedAt);
+
 export function changeSummary(c: ChangeRecord, issueKey: string, names: Map<string, string>, impact?: ImpactRecord): ChangeSummary {
+  const risk = riskOf(c);
   return {
     changeId: c.changeId,
     issueKey,
     classification: c.classification,
+    ...(risk ? { risk } : {}),
     reasons: c.reasons,
     fromRevision: c.fromRevision,
     toRevision: c.toRevision,
