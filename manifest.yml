@@ -15,6 +15,16 @@ modules:
       title: Tracewright
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
 
+  jira:issueContext:
+    # Shown on every issue: a display condition cannot read the configurable kind labels and issue
+    # types, so an untracked issue gets a one-line "Not traced by Tracewright" instead.
+    - key: tw-issue-status
+      resource: tw-ui
+      resolver:
+        function: resolver
+      title: Tracewright
+      label: Tracewright
+
   jira:projectPage:
     - key: tw-release-page
       resource: tw-ui

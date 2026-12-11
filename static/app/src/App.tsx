@@ -1,11 +1,12 @@
 // Status: run locally
-// One Custom UI app for three Jira surfaces: it routes on the Forge module key.
+// One Custom UI app for four Jira surfaces: it routes on the Forge module key.
 import { useEffect, useState } from 'react';
 import { view } from '@forge/bridge';
 import { Box } from '@atlaskit/primitives';
 import Spinner from '@atlaskit/spinner';
 import { ErrorState } from './components/states';
 import { IssuePanel } from './panel/IssuePanel';
+import { IssueStatus } from './panel/IssueStatus';
 import { ProjectPage } from './project/ProjectPage';
 import { SetupPage } from './setup/SetupPage';
 
@@ -32,6 +33,7 @@ export function App() {
   const projectKey = ctx.extension.project?.key;
   if (ctx.moduleKey === 'tw-proof-panel' && issueKey && projectKey)
     return <IssuePanel issueKey={issueKey} projectKey={projectKey} />;
+  if (ctx.moduleKey === 'tw-issue-status' && issueKey) return <IssueStatus issueKey={issueKey} />;
   if (ctx.moduleKey === 'tw-release-page' && projectKey) return <ProjectPage projectKey={projectKey} />;
   if (ctx.moduleKey === 'tw-setup-page') return <SetupPage />;
   return <ErrorState error={{ code: 'NOT_FOUND', message: `Tracewright has no view for the module ${ctx.moduleKey}.` }} />;
