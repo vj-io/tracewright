@@ -91,10 +91,11 @@ export function DemoCard({ setup, onChanged }: { setup: SetupView; onChanged: ()
         </Stack>
       ) : null}
 
-      {!seed && !running ? (
+      {/* Offered after a load too, so the demo can go into a fresh project or come back after its project is deleted. */}
+      {!running ? (
         <Stack space="space.150">
           <Inline space="space.100" alignBlock="center" shouldWrap>
-            <Button appearance="primary" onClick={() => setMode('new')}>
+            <Button appearance={seed ? 'default' : 'primary'} onClick={() => setMode('new')}>
               Load VX-200 demo
             </Button>
             {choosing ? null : (

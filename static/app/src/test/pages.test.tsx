@@ -51,6 +51,17 @@ describe('setup page', () => {
     expect(navigations).toContainEqual(expect.objectContaining({ moduleKey: 'tw-release-page', projectKey: 'VENT' }));
   });
 
+  it('after seeding: the demo can still be loaded into another project', async () => {
+    mockUrl('module=tw-setup-page&step=5');
+    render(<App />);
+    await screen.findByRole('button', { name: 'Open VENT' });
+    await userEvent.click(screen.getByRole('button', { name: 'Use an existing project instead' }));
+    await userEvent.click(screen.getByLabelText('Existing project'));
+    await userEvent.click(await screen.findByText('Infusion Pump IP-7 (INF)'));
+    await userEvent.click(screen.getByRole('button', { name: 'Use an existing project' }));
+    expect(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Load into INF' })).toBeTruthy();
+  });
+
   it('Load VX-200 demo asks before creating VENT', async () => {
     mockUrl('module=tw-setup-page&state=fresh');
     render(<App />);

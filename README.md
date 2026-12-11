@@ -126,7 +126,7 @@ Open `http://127.0.0.1:5173/` with URL parameters: `module` (`tw-proof-panel`, `
 | Command | Result at this commit |
 |---|---|
 | `npm test` | 389 tests in 29 files: 203 rule engine tests in 11 files, plus adapters, resolvers, consumers, actions, web trigger, seeder and scenario |
-| `npm --prefix static/app test` | 218 tests in 19 files (jsdom, mock bridge) |
+| `npm --prefix static/app test` | 219 tests in 19 files (jsdom, mock bridge) |
 | `npm run audit:claims`, `audit:names`, `audit:append-only` | Source checks: no claim words, canonical names, append-only audit |
 
 `test/backend/scenario.e2e.test.ts` runs the reference scenario in memory with fakes at the adapter boundary and the real seeder, consumers and resolvers: seed 95%, typo fix 95%, 20 s to 10 s 70%, bench runs 75%, a failing test fixed 83%, three confirmations by a second person 95%, one impact record comment in all. Fakes prove the code agrees with itself. The checks that need a real site are listed in `docs/spikes.md` under "Needs a live site to confirm".
