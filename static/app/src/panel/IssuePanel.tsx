@@ -175,7 +175,9 @@ function ChangeBanner({
       <Inline space="space.075" alignBlock="start">
         <Text as="p">
           Semantic change <RelTime iso={change.at} />
-          {change.actor ? ` by ${change.actor}` : ''}: <Reasons change={change} />. {plural(suspect, 'link')} suspect.
+          {change.actor ? ` by ${change.actor}` : ''}: <Reasons change={change} />
+          {hitGroups(change.reasons).at(-1)?.values.endsWith('…') ? ' ' : '. '}
+          {plural(suspect, 'link')} suspect.
         </Text>
         <TermHelp terms={['semantic', 'suspect']} />
       </Inline>
