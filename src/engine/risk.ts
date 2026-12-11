@@ -36,6 +36,9 @@ const values = (h: RuleHit) =>
         ? ` removed: ${clip(h.before)}`
         : '';
 
+/** One rule hit in plain words: "number 20 → 10", "word changed record → store". */
+export const hitText = (h: RuleHit) => `${WORDS[h.rule] ?? h.rule.toLowerCase().replace(/_/g, ' ')}${values(h)}`;
+
 /** "high (number 20 → 30)", "low (words changed only)", or undefined for an editorial change. */
 export function riskText(classification: Classification, reasons: RuleHit[], escalated = false): string | undefined {
   const risk = changeRisk(classification, reasons, escalated);
@@ -44,6 +47,5 @@ export function riskText(classification: Classification, reasons: RuleHit[], esc
   if (escalated) return 'high (escalated by a person)';
   const hits = reasons.filter((h) => !REWORDING.has(h.rule));
   if (!hits.length) return reasons.length ? 'high (text too large to compare)' : 'high (no rule hits recorded)';
-  const first = `${WORDS[hits[0].rule] ?? hits[0].rule.toLowerCase().replace(/_/g, ' ')}${values(hits[0])}`;
-  return `high (${first}${hits.length > 1 ? ` and ${hits.length - 1} more` : ''})`;
+  return `high (${hitText(hits[0])}${hits.length > 1 ? ` and ${hits.length - 1} more` : ''})`;
 }

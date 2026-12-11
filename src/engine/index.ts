@@ -22,4 +22,4 @@ export { buildCone, CONE_MAX_DEPTH, CONE_MAX_NODES, type ImpactCone, type Impact
 export { computeReadiness, type Blocker, type Gap, type ReadinessResult } from './readiness';
 export { buildPlan, MAX_TASKS_PER_CALL, selectTasks, type OwnerSource, type PlanEntry, type PlanInput } from './plan';
 export { renderImpactRecord, type ImpactRecordInput } from './record';
-export { changeRisk } from './risk';
+export { changeRisk, hitText } from './risk';

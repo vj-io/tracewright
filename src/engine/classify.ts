@@ -27,7 +27,7 @@ const CLASSES = [
   ['MODAL', words('shall must should may will can might')],
   ['NEGATION', words('not no never none without neither nor cannot')],
   ['LOGIC', words('and or if unless only except all any each every when while until')],
-  ['DIRECTION', words('high low open opens close closes closed on off enable enabled disable disabled increase decrease start stop upper lower audible visual pass fail true false first last initial final next previous early late earlier later earliest latest loud quiet louder quieter faster slower')],
+  ['DIRECTION', words('high low open opens close closes closed on off enable enabled disable disabled increase decrease start stop upper lower audible visual pass fail true false first last initial final next previous early late earlier later earliest latest loud quiet louder quieter faster slower raise raises raised silence silences silenced mute mutes muted suppress suppresses suppressed inhibit inhibits inhibited trigger triggers triggered activate activates activated deactivate deactivates deactivated')],
 ] as const;
 
 const isNumber = (token: string | undefined) => token !== undefined && NUMBER_RE.test(token);
@@ -192,11 +192,16 @@ function hit(rule: string, op: Op): RuleHit {
 // Protected rules in the order they are reported; a project's protected term (bonus B3) comes last.
 const PROTECTED_RULES = ['NUMBER', ...CLASSES.map(([r]) => r), 'PROTECTED_TERM'];
 
+// A word and its negated form, "detected" and "undetected": the negation is in the prefix, not a separate word.
+const NEGATED = /^(?:un|non-?|dis)(.{3,})$/;
+const negates = (x: string, y: string) => NEGATED.exec(x)?.[1] === y || NEGATED.exec(y)?.[1] === x;
+
 // Rule hits for one operation (spec 4.3 steps 3 to 6).
 function opHits(op: Op, a: string[], b: string[], terms: Set<string>): RuleHit[] {
   const rules = new Set<string>();
   op.before.forEach((_, k) => classesAt(a, op.beforeAt + k).forEach((r) => rules.add(r)));
   op.after.forEach((_, k) => classesAt(b, op.afterAt + k).forEach((r) => rules.add(r)));
+  if (op.before.some((x) => op.after.some((y) => negates(x, y)))) rules.add('NEGATION');
   // A term added, removed or changed is its own hit, so the risk rank can see it from the stored reasons.
   if ([...op.before, ...op.after].some((t) => terms.has(t))) rules.add('PROTECTED_TERM');
   if (rules.size) return PROTECTED_RULES.filter((r) => rules.has(r)).map((r) => hit(r, op));

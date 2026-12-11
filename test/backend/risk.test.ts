@@ -133,7 +133,7 @@ describe('Rovo actions say the risk', () => {
     await numberThenRewording();
     const res: any = await actions.actGetImpactCone({ issueKey: 'VENT-12' }, { principal: { accountId: 'priya' } });
     expect(res.change.risk).toBe('low');
-    expect(res.summary).toMatch(/^VENT-12 changed from revision 1 to 2 on 2026-12-19 06:05 UTC, words changed only, no number, unit, limit or protected term \(WORD_CHANGED "relief" to "safety"\)\. /);
+    expect(res.summary).toMatch(/^VENT-12 changed from revision 1 to 2 on 2026-12-19 06:05 UTC, words changed only, no number, unit, limit or protected term \(word changed relief → safety\)\. /);
   });
 
   it('check-proposed-edit ranks the proposal: a number is high, a rewording low, a typo has no risk', async () => {
@@ -144,10 +144,10 @@ describe('Rovo actions say the risk', () => {
     const text = 'The ventilator shall raise a high-priority apnoea alarm within 20 s of the last detected breath.';
     const number = await check(text.replace('20 s', '45 s'));
     expect(number).toMatchObject({ classification: 'semantic', risk: 'high' });
-    expect(number.summary).toMatch(/^The proposed edit to VENT-8 is a semantic change, high risk \(NUMBER "20" to "45"\)\. /);
+    expect(number.summary).toMatch(/^The proposed edit to VENT-8 is a semantic change, high risk \(number 20 → 45\)\. /);
     const reworded = await check(text.replace('detected', 'sensed'));
     expect(reworded).toMatchObject({ classification: 'semantic', risk: 'low' });
-    expect(reworded.summary).toMatch(/^The proposed edit to VENT-8 is a semantic change, words changed only, no number, unit, limit or protected term \(WORD_CHANGED "detected" to "sensed"\)\. /);
+    expect(reworded.summary).toMatch(/^The proposed edit to VENT-8 is a semantic change, words changed only, no number, unit, limit or protected term \(word changed detected → sensed\)\. /);
     const typo = await check(text.replace('alarm', 'alram'));
     expect(typo.classification).toBe('editorial');
     expect(typo.risk).toBeUndefined();

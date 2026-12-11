@@ -75,7 +75,8 @@ describe('rules (spec 4.3)', () => {
     ['recieve the reading', 'receive the reading', 'editorial', 'SPELLING'],
     ['The clinician may prescribe a bolus.', 'The clinician may proscribe a bolus.', 'semantic', 'WORD_CHANGED'],
     ['select the mode form the menu', 'select the mode from the menu', 'semantic', 'WORD_CHANGED'],
-    ['The sensor raise an alarm.', 'The sensor raises an alarm.', 'semantic', 'WORD_CHANGED'],
+    // "raise" is an alarm action verb (round 7), so even its grammar fix ranks high; it was semantic before too.
+    ['The sensor raise an alarm.', 'The sensor raises an alarm.', 'semantic', 'DIRECTION'],
     ['raise the alarm', 'raise the alarms', 'semantic', 'WORD_CHANGED'],
     ['alarm within 20 s', 'alarm within 30 s', 'semantic', 'NUMBER'],
     ['It shall alarm.', 'It should alarm.', 'semantic', 'MODAL'],
@@ -161,6 +162,15 @@ describe('conservative choices beyond the spec (rule 11: when unsure, semantic)'
   it('ordinal, timing and loudness words are direction words', () => {
     expect(classify('Alarm after the last detected breath.', 'Alarm after the first detected breath.').reasons.map((h) => h.rule)).toEqual(['DIRECTION']);
     expect(classify('The alarm shall be loud.', 'The alarm shall be quiet.').reasons.map((h) => h.rule)).toEqual(['DIRECTION']);
+  });
+
+  it('alarm action verbs and un-, non-, dis- negations rank high (judges probe, round 7)', () => {
+    const rules = (a: string, b: string) => classify(a, b).reasons.map((h) => h.rule);
+    expect(rules('The ventilator shall raise an alarm.', 'The ventilator shall silence an alarm.')).toEqual(['DIRECTION']);
+    expect(rules('Alarm on a detected leak.', 'Alarm on an undetected leak.')).toEqual(['NEGATION']);
+    expect(rules('Use a compliant valve.', 'Use a noncompliant valve.')).toEqual(['NEGATION']);
+    // Near miss: a word that merely starts with "un" is not a negation of another.
+    expect(rules('Show the unit.', 'Show the uniform.')).toEqual(['WORD_CHANGED']);
   });
 
   it('removing a space is FORMAT_ONLY only if no protected token appears or disappears', () => {

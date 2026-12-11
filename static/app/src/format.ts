@@ -139,12 +139,16 @@ export function middleEllipsis(text: string, maxPx: number, pxPerChar = 5.8): st
 }
 
 /** Up to two lines: words fill the first line; whatever remains is shortened from the middle. */
-export function wrapTitle(text: string, maxPx: number, pxPerChar = 5.8): string[] {
+export function wrapTitle(text: string, maxPx: number, pxPerChar = 5.8, maxLines = 2): string[] {
   const max = Math.max(5, Math.floor(maxPx / pxPerChar));
   if (text.length <= max) return [text];
   const words = text.split(/\s+/);
-  let first = '';
-  while (words.length && `${first} ${words[0]}`.trim().length <= max) first = `${first} ${words.shift()}`.trim();
-  if (!first) return [middleEllipsis(text, maxPx, pxPerChar)];
-  return [first, middleEllipsis(words.join(' '), maxPx, pxPerChar)];
+  const lines: string[] = [];
+  while (words.length && lines.length < maxLines - 1) {
+    let line = '';
+    while (words.length && `${line} ${words[0]}`.trim().length <= max) line = `${line} ${words.shift()}`.trim();
+    if (!line) break;
+    lines.push(line);
+  }
+  return words.length ? [...lines, middleEllipsis(words.join(' '), maxPx, pxPerChar)] : lines;
 }

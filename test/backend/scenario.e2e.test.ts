@@ -85,9 +85,9 @@ describe('reference scenario end to end (seeder, recompute, resolvers)', () => {
     percents.push(r.percent);
   });
 
-  it('step 2: Marco changes R1 from 20 s to 30 s: semantic, 6 suspect, 70%, a 9-node cone with score 72.9', async () => {
+  it('step 2: Marco changes R1 from 20 s to 10 s: semantic, 6 suspect, 70%, a 9-node cone with score 72.9', async () => {
     at('2026-12-19T06:02:11Z');
-    await edit('R1', 'within 20 s', 'within 30 s', 'marco');
+    await edit('R1', 'within 20 s', 'within 10 s', 'marco');
     const r = await readiness();
     expect(counts(r)).toEqual(pick(expected.afterR1Change));
     expect(r.percent).toBe(expected.afterR1Change.percent);
@@ -99,7 +99,7 @@ describe('reference scenario end to end (seeder, recompute, resolvers)', () => {
       fromRevision: 1,
       toRevision: 2,
       actor: 'Marco Rossi',
-      reasons: [{ rule: 'NUMBER', before: '20', after: '30' }],
+      reasons: [{ rule: 'NUMBER', before: '20', after: '10' }],
       impact: { coneNodes: expected.afterR1Change.coneNodes, score: expected.afterR1Change.score, suspectLinks: 6 },
     });
     expect(panel.cone.nodes).toHaveLength(expected.afterR1Change.coneNodes + 1); // the origin is nodes[0]
@@ -173,7 +173,7 @@ describe('reference scenario end to end (seeder, recompute, resolvers)', () => {
 
     at('2026-12-19T06:30:00Z');
     for (const id of design) {
-      const view = await call('attestLink', { linkId: id, note: 'Reviewed against the 30 s alarm delay.' }, 'priya');
+      const view = await call('attestLink', { linkId: id, note: 'Reviewed against the 10 s alarm delay.' }, 'priya');
       expect(view).toMatchObject({ state: 'proven', provenBy: { kind: 'attestation', by: 'Priya Shah' } });
     }
     await drain({ recompute });

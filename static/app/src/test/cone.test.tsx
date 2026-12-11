@@ -182,6 +182,11 @@ describe('wrapTitle', () => {
     expect(second).toContain('…');
     expect(second.endsWith('update')).toBe(true);
   });
+  it('with room for three lines, a hazard title is shown whole (judges round 7: "Undetected apnoea…ypoxia")', () => {
+    const title = 'Undetected apnoea leads to hypoxia';
+    expect(wrapTitle(title, 80).join(' ')).toContain('…');
+    expect(wrapTitle(title, 80, undefined, 3)).toEqual(['Undetected', 'apnoea leads', 'to hypoxia']);
+  });
 });
 
 describe('ConeView', () => {

@@ -2,7 +2,7 @@
 
 **You need:** a Jira Cloud site where you are a site admin, and permission to create projects (or an existing software project). For the Teamwork Graph write step and the MCP step you also need to be an organisation admin (they are switched on in admin.atlassian.com). Rovo and MCP are optional, and Rovo is not on every site: if Rovo chat does not list Tracewright Assessor, skip step 8. Steps 1 to 6 work without them.
 
-**Time:** about 20 minutes for steps 1 to 6, much of it waiting about 20 seconds after each edit or run. **Quick look** (about 10 minutes): steps 1, 2, 3 and 5 show the core idea, one changed number and the six links it leaves unproven.
+**Time:** about 20 minutes for steps 1 to 6, much of it waiting about 20 seconds after each edit or run. **Quick look** (about 15 minutes): steps 1, 2, 3, 5, 6.1 to 6.3 and 6.7 show the core idea: one changed number, the six links it leaves unproven, why re-running an old test does not clear them, and why the person who made the change cannot clear them either.
 
 All data in the demo is fictional. Tracewright supports a quality system; it does not replace it.
 
@@ -48,7 +48,7 @@ The demo is a small ventilator software project: 3 hazards, 4 risk controls, 7 r
 3. Now a run of the new text: choose **VENT-15**, **Pass**, **Current text** (the bench names revision 2, as a real bench does with `covers`), post and confirm. Do the same for **VENT-16** (Pass). Then **VENT-22**, result **Fail**.
 4. After about 20 seconds Readiness reads **75%**. The links of VENT-15 and VENT-16 read Proven without anyone clearing a flag, and their evidence reads **Run (simulated from Setup)**: simulated runs are accepted only in the demo project. The two links of VENT-22 read Failed. Test links have no **Confirm link** button (the column reads "Needs a passing run"): only a passing run proves a test link, never a note.
 5. Post **VENT-22**, **Pass**, **Current text**. Readiness reads **83%**.
-6. On the project page open the **Plan** tab. Three **Re-confirm** rows remain: design links that need a person. (Optional: **Create tasks** makes one Jira task per row that has none, labelled `tracewright-reverify`.)
+6. On the project page open the **Plan** tab. Three **Re-confirm** rows remain: design links that need a person. On a site where you are the only user, their reviewer column reads "No candidate is independent of the change author. Choose a reviewer by hand." (Optional: **Create tasks** makes one Jira task per row that has none, labelled `tracewright-reverify`.)
 7. Open **VENT-8**. On a suspect design link press **Confirm link**, type a note under "Note (required)" and confirm. Tracewright refuses: **You made the change that put this link in question. Someone else must confirm it.** This is the independence rule.
 8. **Recommended:** invite a second user (Jira's Free plan includes up to 10 users: **Settings**, **User management**, **Invite users**), then have them open VENT-8 and press **Confirm link** with a note on each of the three links. They are accepted, because that person did not make the change. If you cannot add a user, turn the rule off instead: **Tracewright setup**, **Trace model** card, switch **Require an independent reviewer** off and confirm, then confirm the three links yourself. The switch is recorded in the audit log.
 9. Readiness returns to **95%**. The gate still reads "Not ready: 1 open", because VENT-14 has no test. The **Audit** tab lists every step.

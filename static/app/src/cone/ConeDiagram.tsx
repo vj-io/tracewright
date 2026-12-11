@@ -22,6 +22,7 @@ export function shortTitle(title: string): string {
 /** Draws at the width it is given; the SVG scales down rather than scrolling sideways. */
 export function ConeDiagram({ cone, width }: { cone: Cone; width: number }) {
   const L = layoutCone(cone, width);
+  const taken = new Set([...L.stations, ...L.overflow].map((t) => `${t.col}:${t.y}`));
   const [active, setActive] = useState<number | null>(null);
   const incident = (rt: Route) => active !== null && (rt.a.id === active || rt.b.id === active);
 
@@ -71,7 +72,7 @@ export function ConeDiagram({ cone, width }: { cone: Cone; width: number }) {
         </g>
       ))}
       {L.stations.map((s) => (
-        <StationNode key={s.id} s={s} onActive={setActive} />
+        <StationNode key={s.id} s={s} onActive={setActive} roomBelow={s.y + GEOMETRY.rowH <= L.height - 64 && !taken.has(`${s.col}:${s.y + GEOMETRY.rowH}`)} />
       ))}
       {L.overflow.map((o) => (
         <g key={o.col} transform={`translate(${o.x},${o.y})`} aria-hidden>
@@ -112,11 +113,12 @@ function Connector({ route, dimmed }: { route: Route; dimmed: boolean }) {
   );
 }
 
-function StationNode({ s, onActive }: { s: Station; onActive: (id: number | null) => void }) {
+function StationNode({ s, onActive, roomBelow }: { s: Station; onActive: (id: number | null) => void; roomBelow: boolean }) {
   const exposed = s.ring >= 2;
   const hidden = s.ref.redacted;
   const key = s.ref.redacted ? 'Hidden item' : s.ref.issueKey;
-  const lines = s.ref.redacted ? [] : wrapTitle(shortTitle(s.ref.title), s.labelWidth);
+  // A third title line only where no station or "+n more" sits below in the same column.
+  const lines = s.ref.redacted ? [] : wrapTitle(shortTitle(s.ref.title), s.labelWidth, undefined, roomBelow ? 3 : 2);
   const where = s.origin ? 'changed item' : exposed ? `ring ${s.ring}, indirect` : 'ring 1, directly affected';
   const open = () => {
     if (!s.ref.redacted) openIssue(s.ref.issueKey);
