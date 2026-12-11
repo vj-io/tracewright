@@ -10,6 +10,9 @@
     "jira:issuePanel": [
       "tw-proof-panel"
     ],
+    "jira:issueContext": [
+      "tw-issue-status"
+    ],
     "jira:projectPage": [
       "tw-release-page"
     ],
@@ -103,7 +106,8 @@
     "exportAudit",
     "listAudit",
     "listVersions",
-    "listProjects"
+    "listProjects",
+    "listTraceLinks"
   ],
   "tables": [
     "tw_artifact",

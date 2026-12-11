@@ -4,11 +4,13 @@
 import { userJira } from '../adapters/jira';
 import { getTeamCache, setTeamCache } from '../adapters/kvs';
 import { getTeamContext, jiraProjectAri, userAri } from '../adapters/twg';
+import { computeReadiness } from '../engine';
 import { AppError } from '../lib/envelope';
-import { createReverificationTasks, emptyReadiness, jiraProject, loadRelease, planView, readinessView } from '../lib/release';
+import { engineArtifact, engineLink } from '../lib/ledger';
+import { createReverificationTasks, emptyReadiness, jiraProject, loadRelease, planView, readinessView, type Release } from '../lib/release';
 import { toIso } from '../lib/time';
-import { displayNames, siteUrl } from '../lib/views';
-import type { TeamContext } from '../shared/types';
+import { displayNames, linkContext, linkView, siteUrl, viewerFor } from '../lib/views';
+import type { LinkView, TeamContext } from '../shared/types';
 import { optionalText, text, type Handlers } from './context';
 
 /** The project as the user sees it; a project they cannot browse is reported as not found. */
@@ -18,13 +20,40 @@ async function browsable(projectKey: string) {
   return project;
 }
 
-export const releaseResolvers: Pick<Handlers, 'getReadiness' | 'getPlan' | 'createTasks' | 'getTeamContext' | 'listVersions'> = {
+/** Every trace link in the release scope, highest severity first, as the user may see it. With no
+ *  link counted as proven the engine lists every in-scope link as a blocker, so the scope rule
+ *  stays in the engine alone. */
+async function traceLinks(rel: Release, site: string): Promise<LinkView[]> {
+  const scope = { projectId: rel.projectId, ...(rel.fixVersion ? { fixVersion: rel.fixVersion } : {}) };
+  const all = computeReadiness(scope, rel.graph.artifacts.map(engineArtifact), rel.graph.links.map(engineLink), new Map(), rel.graph.effSev);
+  const byId = new Map(rel.graph.links.map((l) => [l.linkId, l]));
+  const links = all.blockers.flatMap((b) => (b.type === 'link' && byId.has(b.linkId) ? [byId.get(b.linkId)!] : []));
+  const viewer = await viewerFor(
+    links.flatMap((l) => [l.fromIssueId, l.toIssueId]).flatMap((id) => rel.graph.byId.get(id) ?? []),
+    site,
+  );
+  const ctx = await linkContext(links, rel.changes);
+  return links.map((l) => linkView(l, viewer, ctx));
+}
+
+export const releaseResolvers: Pick<
+  Handlers,
+  'getReadiness' | 'getPlan' | 'createTasks' | 'getTeamContext' | 'listVersions' | 'listTraceLinks'
+> = {
   async getReadiness(payload, ctx) {
     const projectKey = text(payload.projectKey, 'projectKey');
     const fixVersion = optionalText(payload.fixVersion, 'fixVersion');
     const project = await browsable(projectKey);
     const rel = await loadRelease(projectKey, fixVersion);
     return rel ? readinessView(rel, await siteUrl(ctx.siteUrl), project) : emptyReadiness(projectKey, fixVersion);
+  },
+
+  async listTraceLinks(payload, ctx) {
+    const projectKey = text(payload.projectKey, 'projectKey');
+    const fixVersion = optionalText(payload.fixVersion, 'fixVersion');
+    await browsable(projectKey);
+    const rel = await loadRelease(projectKey, fixVersion);
+    return rel ? traceLinks(rel, await siteUrl(ctx.siteUrl)) : [];
   },
 
   async getPlan(payload, ctx) {

@@ -64,7 +64,8 @@ describe('readiness', () => {
     const number = await screen.findByLabelText('70 percent proven');
     expect(number.parentElement?.textContent).toContain('Not ready: 7 open');
     expect(screen.queryByText('Ready means no suspect, failed or unproven links in scope.')).toBeNull();
-    expect(screen.getByLabelText(/^Ready means/)).toBeTruthy();
+    // The help icon carries the glossary definitions of readiness and the gate.
+    expect(screen.getByLabelText(/^Readiness: The share of this release’s trace links that are proven\. .* Gate: Ready only when/)).toBeTruthy();
   });
 });
 

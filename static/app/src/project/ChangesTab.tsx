@@ -9,8 +9,10 @@ import { Inline, Stack, Text } from '@atlaskit/primitives';
 import type { ChangeSummary } from '@shared/types';
 import { ConeView } from '../cone/ConeView';
 import { EscalateModal } from '../components/EscalateModal';
+import { ExportCsvButton } from '../components/ExportCsv';
 import { ResolverView } from '../components/states';
-import { ClassificationLozenge, IssueKey, RelTime } from '../components/ui';
+import { ClassificationLozenge, IssueKey, RelTime, TermHelp } from '../components/ui';
+import { changesCsv, csvFileName } from '../csv';
 import { reasonsText } from '../format';
 import { useResolver } from '../hooks';
 
@@ -28,16 +30,40 @@ export function ChangesTab({ projectKey, fixVersion }: { projectKey: string; fix
             description="Edit a requirement, hazard, control or test. Each change appears here with its classification and what it reaches."
           />
         ) : (
-          <>
+          <Stack space="space.150">
+            <Inline alignInline="end">
+              <ExportCsvButton
+                what="changes"
+                load={async () => ({ ok: true, data: { filename: csvFileName(projectKey, 'changes'), csv: changesCsv(list) } })}
+              />
+            </Inline>
             <DynamicTable
               head={{
                 cells: [
                   { key: 'when', content: 'When', width: 11 },
                   { key: 'item', content: 'Item', width: 9 },
-                  { key: 'class', content: 'Classification', width: 12 },
+                  {
+                    key: 'class',
+                    content: (
+                      <Inline space="space.050" alignBlock="center" as="span">
+                        Classification
+                        <TermHelp terms={['semantic', 'editorial']} />
+                      </Inline>
+                    ),
+                    width: 12,
+                  },
                   { key: 'what', content: 'What changed', width: 22 },
                   { key: 'score', content: 'Impact score', width: 9 },
-                  { key: 'suspect', content: 'Suspect links', width: 9 },
+                  {
+                    key: 'suspect',
+                    content: (
+                      <Inline space="space.050" alignBlock="center" as="span">
+                        Suspect links
+                        <TermHelp terms={['suspect']} />
+                      </Inline>
+                    ),
+                    width: 9,
+                  },
                   { key: 'author', content: 'Author', width: 12 },
                   { key: 'action', content: <span className="tw-visually-hidden">Action</span>, width: 16 },
                 ],
@@ -97,7 +123,7 @@ export function ChangesTab({ projectKey, fixVersion }: { projectKey: string; fix
             />
             {escalating ? <EscalateModal change={escalating} onClose={() => setEscalating(null)} onDone={r.refresh} /> : null}
             {viewing ? <ConeModal change={viewing} onClose={() => setViewing(null)} /> : null}
-          </>
+          </Stack>
         )
       }
     </ResolverView>

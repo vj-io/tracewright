@@ -59,6 +59,7 @@ const SAMPLE_PAYLOADS: Partial<Record<ResolverName, Record<string, unknown>>> = 
   exportAudit: { projectKey: 'VENT' },
   listAudit: { projectKey: 'VENT' },
   listVersions: { projectKey: 'VENT' },
+  listTraceLinks: { projectKey: 'VENT' },
 };
 
 beforeEach(() => {
@@ -187,6 +188,35 @@ describe('release resolvers', () => {
     expect(res.data.blockers.filter((b: any) => b.from.redacted)).toHaveLength(1);
     // Seeded items are reported by the app, so the owner rule falls through to the project lead.
     expect(res.data.blockers.map((b: any) => b.owner)).toEqual(Array(6).fill({ accountId: 'priya', displayName: 'Priya Shah' }));
+  });
+
+  it('listTraceLinks lists every link in the readiness scope, proven ones with their evidence, hidden ends redacted', async () => {
+    await seedVx200();
+    await changeR1();
+    jira.hidden.set('marco', new Set(['VENT-15']));
+    const readiness = (await call('getReadiness', { projectKey: 'VENT', fixVersion: '2.4.0' }, 'marco')).data;
+    const res = await call('listTraceLinks', { projectKey: 'VENT', fixVersion: '2.4.0' }, 'marco');
+    expect(res.ok).toBe(true);
+    const links: any[] = res.data;
+    const count = (state: string) => links.filter((l) => l.state === state).length;
+    // The readiness counts come from the stored states; the matrix must hold exactly those link units.
+    const { counts, gaps } = readiness;
+    expect(links).toHaveLength(counts.units - gaps.length);
+    expect([count('proven'), count('suspect'), count('failed'), count('unproven')]).toEqual([
+      counts.proven,
+      counts.suspect,
+      counts.failed,
+      counts.unproven - gaps.length,
+    ]);
+    expect(count('proven')).toBeGreaterThan(0);
+    expect(new Set(links.map((l) => l.linkId)).size).toBe(links.length);
+    const visible = links.filter((l) => !l.from.redacted && !l.to.redacted);
+    expect(links.filter((l) => l.from.redacted || l.to.redacted)).toHaveLength(1);
+    expect(visible.filter((l) => l.state === 'proven').every((l) => l.provenBy?.at)).toBe(true);
+    expect(JSON.stringify(links)).not.toContain('VENT-15');
+    // A project Tracewright does not track has no links rather than an error.
+    addProject('OTH', 'Other');
+    expect(await call('listTraceLinks', { projectKey: 'OTH' })).toEqual({ ok: true, data: [] });
   });
 
   it('createTasks makes 6 tasks, then skips all 6 on a second call', async () => {

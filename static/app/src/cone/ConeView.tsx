@@ -8,7 +8,7 @@ import Toggle from '@atlaskit/toggle';
 import Tooltip from '@atlaskit/tooltip';
 import type { ArtifactRef, Cone } from '@shared/types';
 import { KIND_LABEL, plural } from '../format';
-import { ItemRef, Note, StateLozenge } from '../components/ui';
+import { ItemRef, Note, StateLozenge, TermHelp } from '../components/ui';
 import { ConeDiagram, ConeLegend } from './ConeDiagram';
 import { GEOMETRY } from './layout';
 
@@ -49,6 +49,7 @@ export function ConeView({ cone, heading = 'Impact cone', caption }: { cone: Con
           <Heading size="small" as="h3">
             {heading}
           </Heading>
+          <TermHelp terms={['impactCone']} />
           <Tooltip content={SCORE_HELP}>
             {(props) => (
               <span {...props} tabIndex={0} aria-label={`Impact score ${cone.score.toFixed(1)}. ${SCORE_HELP}`}>

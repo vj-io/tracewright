@@ -1,11 +1,12 @@
 // Status: run locally
 // Small shared pieces: lozenges, issue references, times, cards.
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import CheckMarkIcon from '@atlaskit/icon/core/check-mark';
 import CrossIcon from '@atlaskit/icon/core/cross';
 import InfoIcon from '@atlaskit/icon/core/information-circle';
 import LockIcon from '@atlaskit/icon/core/lock-locked';
 import QuestionIcon from '@atlaskit/icon/core/question-circle';
+import StatusInfoIcon from '@atlaskit/icon/core/status-information';
 import WarningIcon from '@atlaskit/icon/core/warning';
 import Lozenge from '@atlaskit/lozenge';
 import Heading from '@atlaskit/heading';
@@ -16,6 +17,8 @@ import type { ArtifactRef, Classification, Kind, LinkState, Severity } from '@sh
 import { openIssue } from '../api';
 import { KIND_LABEL, STATE_LABEL, exactTime, relTime } from '../format';
 import { useNow } from '../hooks';
+import { GLOSSARY, definitionsText, type TermKey } from './glossary';
+import './help.css';
 
 const STATE_LOOK = {
   proven: { appearance: 'success', icon: CheckMarkIcon },
@@ -185,5 +188,51 @@ export function Note({ icon, children }: { icon: 'lock' | 'info'; children: Reac
         <Text size="small">{children}</Text>
       </Inline>
     </Box>
+  );
+}
+
+/** A word with a dotted underline; hover or keyboard focus shows its glossary definition, and
+ *  screen readers get the definition as the word's description. */
+export function Term({ term, children }: { term: TermKey; children?: ReactNode }) {
+  const id = useId();
+  const { definition } = GLOSSARY[term];
+  return (
+    <>
+      <Tooltip content={definition} isScreenReaderAnnouncementDisabled>
+        {(props) => (
+          <span {...props} tabIndex={0} className="tw-term" aria-describedby={id}>
+            {children ?? GLOSSARY[term].term}
+          </span>
+        )}
+      </Tooltip>
+      <span id={id} hidden>
+        {definition}
+      </span>
+    </>
+  );
+}
+
+/** An info icon that explains one or more terms, for places where a word sits inside a sentence. */
+export function TermHelp({ terms }: { terms: TermKey[] }) {
+  const content =
+    terms.length === 1 ? (
+      GLOSSARY[terms[0]].definition
+    ) : (
+      <Stack space="space.075">
+        {terms.map((t) => (
+          <span key={t}>
+            <strong>{GLOSSARY[t].term}:</strong> {GLOSSARY[t].definition}
+          </span>
+        ))}
+      </Stack>
+    );
+  return (
+    <Tooltip content={content} isScreenReaderAnnouncementDisabled>
+      {(props) => (
+        <span {...props} tabIndex={0} role="img" className="tw-info" aria-label={definitionsText(terms)}>
+          <StatusInfoIcon label="" color={token('color.icon.subtle')} size="small" />
+        </span>
+      )}
+    </Tooltip>
   );
 }

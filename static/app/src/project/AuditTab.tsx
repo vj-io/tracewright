@@ -2,15 +2,15 @@
 // S2 Audit tab: the append-only log as one plain sentence per event, filterable, exportable as CSV.
 // The enum names stay in the CSV and in a tooltip on each sentence.
 import { useState } from 'react';
-import Button from '@atlaskit/button/new';
 import DynamicTable from '@atlaskit/dynamic-table';
 import { Box, Inline, Stack, Text, xcss } from '@atlaskit/primitives';
 import Select from '@atlaskit/select';
 import Tooltip from '@atlaskit/tooltip';
 import type { AuditEntry, LinkState } from '@shared/types';
 import names from '../../../../names.json';
-import { call, type ApiError } from '../api';
-import { ErrorState, ResolverView } from '../components/states';
+import { call } from '../api';
+import { ExportCsvButton } from '../components/ExportCsv';
+import { ResolverView } from '../components/states';
 import { RelTime, StateLozenge } from '../components/ui';
 import { plural, reasonsText, STATE_LABEL } from '../format';
 import { useResolver } from '../hooks';
@@ -173,20 +173,6 @@ function Sentence({ entry }: { entry: AuditEntry }) {
 export function AuditTab({ projectKey }: { projectKey: string }) {
   const [action, setAction] = useState<Option>(ALL);
   const r = useResolver('listAudit', { projectKey, action: action.value || undefined, limit: 200 });
-  const [exporting, setExporting] = useState(false);
-  const [exportError, setExportError] = useState<ApiError | null>(null);
-
-  async function exportCsv() {
-    setExporting(true);
-    setExportError(null);
-    const res = await call('exportAudit', { projectKey });
-    setExporting(false);
-    if (!res.ok) return setExportError(res.error);
-    const url = URL.createObjectURL(new Blob([res.data.csv], { type: 'text/csv' }));
-    const a = Object.assign(document.createElement('a'), { href: url, download: res.data.filename });
-    a.click();
-    URL.revokeObjectURL(url);
-  }
 
   return (
     <Stack space="space.200">
@@ -204,12 +190,9 @@ export function AuditTab({ projectKey }: { projectKey: string }) {
           <Text size="small" color="color.text.subtle">
             Entries are append-only.
           </Text>
-          <Button onClick={() => void exportCsv()} isLoading={exporting}>
-            Export CSV
-          </Button>
+          <ExportCsvButton what="audit log" load={() => call('exportAudit', { projectKey })} />
         </Inline>
       </Inline>
-      {exportError ? <ErrorState error={exportError} onRetry={() => void exportCsv()} /> : null}
       <ResolverView state={r.state} onRetry={r.reload}>
         {(rows) => (
           <DynamicTable

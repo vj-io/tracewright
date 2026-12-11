@@ -201,5 +201,7 @@ export type ResolverMap = {
   listVersions: [{ projectKey: string }, { id: string; name: string }[]];
   // Added for the Setup page project pickers. Registered in names.json.
   listProjects: [Record<string, never>, { id: string; key: string; name: string }[]];
+  // Added for the trace matrix CSV on the Readiness tab: every link in scope. Registered in names.json.
+  listTraceLinks: [{ projectKey: string; fixVersion?: string }, LinkView[]];
 };
 export type ResolverName = keyof ResolverMap;
