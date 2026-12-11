@@ -2,7 +2,7 @@
 
 **You need:** a Jira Cloud site where you are a site admin, and permission to create projects (or an existing software project). For the Teamwork Graph write step you also need to be an organisation admin. Rovo and MCP are optional. Steps 1 to 6 work without them.
 
-**Time:** about 15 minutes for steps 1 to 6, about 3 of them waiting while the demo's bench runs are processed.
+**Time:** about 15 minutes for steps 1 to 6, about 3 of them waiting while the demo's bench runs are processed. **Quick look** (about 8 minutes): steps 1, 2, 3 and 5 show the core idea, one changed number and the six links it leaves unproven.
 
 All data in the demo is fictional. Tracewright supports a quality system; it does not replace it.
 
@@ -16,7 +16,7 @@ All data in the demo is fictional. Tracewright supports a quality system; it doe
 
 1. In Jira, open **Settings** (gear icon) and choose **Marketplace apps**. In the left menu, under **Apps**, choose **Tracewright setup**. If the left menu has no **Apps** section, choose **Marketplace apps** in the **Switch settings** menu above it.
 2. In the **Demo data** card press **Load VX-200 demo**, then confirm **Create project VENT**.
-3. Wait for the green message "VENT: 23 issues created". The card shows progress ("Creating n of 23") while it runs.
+3. Wait for the green message "VENT: 23 issues created". The card shows progress ("Creating n of 23") while it runs. **Expected:** for about 3 minutes after the green message, the demo's bench runs are still being processed, so Readiness reads lower and climbs as you reload (75, 83, 91, then 95%). Nothing is wrong; wait for 95%.
 4. If your site does not let you create projects, press **Use an existing project instead**, pick a software project and confirm. The card then lists which issue keys stand for R1, T1 and so on. The steps below use the keys of a fresh VENT project; in another project read the keys from that list.
 
 The demo is a small ventilator software project: 3 hazards, 4 risk controls, 7 requirements and 9 tests, linked, with a passing bench run on every test.
@@ -24,7 +24,7 @@ The demo is a small ventilator software project: 3 hazards, 4 risk controls, 7 r
 ## 3. See the starting point
 
 1. Open the VENT project and choose **Tracewright** in the project navigation.
-2. On the **Readiness** tab the figure is **95%** and the gate reads "Not ready: 1 open". The open item is a coverage gap: requirement VENT-14 has no test. The demo's bench runs are processed after the green message and take about 3 minutes. Until then the figure is lower and climbs as you reload (75, 83, 91, then 95% on the test install).
+2. On the **Readiness** tab the figure is **95%** and the gate reads "Not ready: 1 open". The open item is a coverage gap: requirement VENT-14 has no test. (A lower figure means the demo's bench runs are still being processed; see step 2.3.)
 
 ## 4. An edit that does not matter
 
@@ -36,19 +36,19 @@ The demo is a small ventilator software project: 3 hazards, 4 risk controls, 7 r
 
 1. Open **VENT-8** ("Apnoea alarm delay").
 2. In the description change **20 s** to **30 s** and save.
-3. The panel shows "Recomputing after your edit…", then a banner: **Semantic change** by your name, **number 20 → 30**, **6 links suspect**. Below it a diagram, the impact cone, shows what the change reaches: the risk control and the hazard above, the derived requirements and the tests below. "Show as list" gives the same content as text. Wait: about 15 seconds on a live site.
+3. The panel shows "Recomputing after your edit…", then a banner: **Semantic change** by your name, **number 20 → 30**, **6 links suspect**. Each suspect link's Evidence column reads **Needs proof for VENT-8 revision 2**. Below it a diagram, the impact cone, shows what the change reaches: the risk control and the hazard above, the derived requirements and the tests below. "Show as list" gives the same content as text. Wait: about 15 seconds on a live site.
 4. On the issue, a comment appears whose first line is a heading, **Change impact record for VENT-8**. It lists the change, the suspect links, the exposed items and a plan.
 5. On the project's Tracewright page, **Readiness** now reads **70%**. The **Changes** tab lists both edits with their rules.
 
 ## 6. Prove it again
 
-1. Go to **Tracewright setup**, **Evidence bench** card, **Simulate bench run**.
+1. Go to **Tracewright setup**, **Evidence bench** card, **Simulate bench run**. A simulated run stands for a bench that tested the current text: it names the current revisions, as a real bench does with `covers`.
 2. Choose test **VENT-15**, result **Pass**, press **Post run** and confirm. Do the same for **VENT-16** (Pass). Then **VENT-22**, result **Fail**.
 3. After about 20 seconds Readiness reads **75%**. The links of VENT-15 and VENT-16 read Proven without anyone clearing a flag, and their evidence reads **Run (simulated from Setup)**: simulated runs are accepted only in the demo project. The two links of VENT-22 read Failed.
 4. Post **VENT-22**, **Pass**. Readiness reads **83%**.
 5. On the project page open the **Plan** tab. Three **Re-confirm** rows remain: design links that need a person. (Optional: **Create tasks** makes one Jira task per row that has none, labelled `tracewright-reverify`.)
 6. Open **VENT-8**. On a suspect design link press **Confirm link**, type a note under "Note (required)" and confirm. Tracewright refuses: **You made the change that put this link in question. Someone else must confirm it.** This is the independence rule.
-7. To finish with one user, either ask a second Jira user to open VENT-8 and press **Confirm link** with a note on each of the three links, or turn the rule off: **Tracewright setup**, **Trace model** card, switch **Require an independent reviewer** off and confirm. Then confirm the three links yourself.
+7. **Recommended:** invite a second user (Jira's Free plan includes up to 10 users: **Settings**, **User management**, **Invite users**), then have them open VENT-8 and press **Confirm link** with a note on each of the three links. They are accepted, because that person did not make the change. If you cannot add a user, turn the rule off instead: **Tracewright setup**, **Trace model** card, switch **Require an independent reviewer** off and confirm, then confirm the three links yourself. The switch is recorded in the audit log.
 8. Readiness returns to **95%**. The gate still reads "Not ready: 1 open", because VENT-14 has no test. The **Audit** tab lists every step.
 
 The readiness figures across the steps are 95, 95, 70, 75, 83 and 95 percent.
@@ -58,6 +58,7 @@ The readiness figures across the steps are 95, 95, 70, 75, 83 and 95 percent.
 1. In the **Evidence bench** card press **Rotate token** and confirm. The new token is shown once; copy it. The card keeps only its hash.
 2. The card shows the ingest URL and a **Sample call** (`curl`) with `<your token>` as a placeholder. Press **Copy command**, replace `<your token>` with the token, and run it. It posts a Pass for the first demo test (VENT-15). The reply is `{"accepted":1,"rejected":[]}`.
 3. To post other runs, change `testKey` and `result` in the body, and give each run a new `externalRunId`. Resending the same `externalRunId` for a test is accepted and ignored.
+4. A run proves a changed requirement only when it covers the new text. After step 5, a run of VENT-15 with no `covers` leaves its link reading **Needs proof for VENT-8 revision 2**, because VENT-15 itself was not updated after VENT-8 changed: re-running an unchanged test is not proof of new text. Add `"covers": {"VENT-8": 2}` to the run (the bench declares it tested revision 2) and post it with a new `externalRunId`: the link turns Proven. Updating VENT-15's description for the new limit and running it again works too.
 
 ## 7. Optional: Teamwork Graph
 
@@ -72,7 +73,7 @@ The readiness figures across the steps are 95, 95, 70, 75, 83 and 95 percent.
 
 ## 8. Optional: Rovo agent
 
-On a site with Rovo, open Rovo chat, choose **Tracewright Assessor** and ask "What did the last change to VENT-8 leave unproven?" or "Is release 2.4.0 of VENT ready?". The answer carries the figures of the project page and cites issue keys. The agent lists the tasks it will create and asks you to confirm before it creates any. Status in the submitted build: checked live on 2026-12-11; the agent answered both questions with the figures of the project page.
+On a site with Rovo, open Rovo chat, choose **Tracewright Assessor** and ask "What did the last change to VENT-8 leave unproven?" or "Is release 2.4.0 of VENT ready?". The answer carries the figures of the project page and cites issue keys. The agent lists the tasks it will create and asks you to confirm before it creates any. Status in the submitted build: checked live on 2026-12-11 on the development install; the agent answered both questions with the figures of the project page.
 
 ## 9. Optional: MCP
 
