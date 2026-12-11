@@ -1,8 +1,8 @@
 # Tracewright: install and testing instructions for judges
 
-**You need:** a Jira Cloud site where you are a site admin, and permission to create projects (or an existing software project). For the Teamwork Graph write step you also need to be an organisation admin. Rovo and MCP are optional. Steps 1 to 6 work without them.
+**You need:** a Jira Cloud site where you are a site admin, and permission to create projects (or an existing software project). For the Teamwork Graph write step and the MCP step you also need to be an organisation admin (they are switched on in admin.atlassian.com). Rovo and MCP are optional, and Rovo is not on every site: if Rovo chat does not list Tracewright Assessor, skip step 8. Steps 1 to 6 work without them.
 
-**Time:** about 12 minutes for steps 1 to 6. **Quick look** (about 8 minutes): steps 1, 2, 3 and 5 show the core idea, one changed number and the six links it leaves unproven.
+**Time:** about 20 minutes for steps 1 to 6, much of it waiting about 20 seconds after each edit or run. **Quick look** (about 10 minutes): steps 1, 2, 3 and 5 show the core idea, one changed number and the six links it leaves unproven.
 
 All data in the demo is fictional. Tracewright supports a quality system; it does not replace it.
 
@@ -35,18 +35,18 @@ The demo is a small ventilator software project: 3 hazards, 4 risk controls, 7 r
 ## 5. An edit that does matter
 
 1. Open **VENT-8** ("Apnoea alarm delay").
-2. In the description change **20 s** to **30 s** and save.
-3. The panel shows "Recomputing after your edit…", then a banner: **High risk**, **Semantic change** by your name, **number 20 → 30**, **6 links suspect**. High risk means a number, unit, limit, shall/must, negation, condition or protected term changed. Each suspect link's Evidence column reads **Needs proof for VENT-8 revision 2**. **Show the edit** on the banner opens the text before and after. Below it a diagram, the impact cone, shows what the change reaches: the risk control and the hazard above, the derived requirements and the tests below. "Show as list" gives the same content as text. Wait: about 15 seconds on a live site.
+2. In the description change **20 s** to **10 s** and save. The alarm must now sound twice as fast, so tests that showed 20 seconds say nothing about 10.
+3. The panel shows "Recomputing after your edit…", then a banner: **High risk**, **Semantic change** by your name, **number 20 → 10**, **6 links suspect**. High risk means a number, unit, limit, shall/must, negation, condition, direction or protected term changed. Each suspect link's Evidence column reads **Needs proof for VENT-8 revision 2**. **Show the edit** on the banner opens the text before and after. Below it a diagram, the impact cone, shows what the change reaches: the risk control and the hazard above, the derived requirements and the tests below. "Show as list" gives the same content as text. Wait: about 15 seconds on a live site.
 4. On the issue, a comment appears whose first line is a heading, **Change impact record for VENT-8**. It lists the change, the suspect links, the exposed items and a plan.
 5. On the project's Tracewright page, **Readiness** now reads **70%**. The **Changes** tab lists both edits with their rules; the number change is ranked **High risk**.
-6. Optional, 1 minute: open **VENT-14** and change "record" to "store" in its description. It is flagged too, but the **Changes** tab ranks it **Low risk · reworded** (only wording changed) and lists it after the number change. VENT-14 has no links, so the readiness figures below do not move.
+6. Optional, 1 minute: open **VENT-14** and change "record" to "store" in its description. It is flagged too, but the **Changes** tab marks it **Words changed** (no number, unit, limit or protected term changed) and lists it after the number change. It is still a change in meaning and its links would still need proof; the mark only orders the list. VENT-14 has no links, so the readiness figures below do not move.
 
 ## 6. Prove it again
 
 1. Go to **Tracewright setup**, **Evidence bench** card, **Simulate bench run**.
-2. First, a re-run nobody updated: choose test **VENT-15**, result **Pass**, **What the bench tested**: **Text the test was written for**, press **Post run** and confirm. After about 20 seconds VENT-8's panel still reads **Needs proof for VENT-8 revision 2** on that link: VENT-15 was written for the 20 s text, so passing it again proves nothing about 30 s. Readiness stays at **70%**.
+2. First, a re-run nobody updated: choose test **VENT-15**, result **Pass**, **What the bench tested**: **Text the test was written for**, press **Post run** and confirm. After about 20 seconds VENT-8's panel still reads **Needs proof for VENT-8 revision 2** on that link: VENT-15 was written for the 20 s text, so passing it again proves nothing about 10 s. Readiness stays at **70%**.
 3. Now a run of the new text: choose **VENT-15**, **Pass**, **Current text** (the bench names revision 2, as a real bench does with `covers`), post and confirm. Do the same for **VENT-16** (Pass). Then **VENT-22**, result **Fail**.
-4. After about 20 seconds Readiness reads **75%**. The links of VENT-15 and VENT-16 read Proven without anyone clearing a flag, and their evidence reads **Run (simulated from Setup)**: simulated runs are accepted only in the demo project. The two links of VENT-22 read Failed.
+4. After about 20 seconds Readiness reads **75%**. The links of VENT-15 and VENT-16 read Proven without anyone clearing a flag, and their evidence reads **Run (simulated from Setup)**: simulated runs are accepted only in the demo project. The two links of VENT-22 read Failed. Test links have no **Confirm link** button (the column reads "Needs a passing run"): only a passing run proves a test link, never a note.
 5. Post **VENT-22**, **Pass**, **Current text**. Readiness reads **83%**.
 6. On the project page open the **Plan** tab. Three **Re-confirm** rows remain: design links that need a person. (Optional: **Create tasks** makes one Jira task per row that has none, labelled `tracewright-reverify`.)
 7. Open **VENT-8**. On a suspect design link press **Confirm link**, type a note under "Note (required)" and confirm. Tracewright refuses: **You made the change that put this link in question. Someone else must confirm it.** This is the independence rule.
@@ -60,7 +60,7 @@ The readiness figures across the steps are 95, 95, 70, 75, 83 and 95 percent.
 1. In the **Evidence bench** card press **Rotate token** and confirm. The new token is shown once; copy it. The card keeps only its hash.
 2. The card shows the ingest URL and a **Sample call** (`curl`) with `<your token>` as a placeholder. Press **Copy command**, replace `<your token>` with the token, and run it. It posts a Pass for the first demo test (VENT-15). The reply is `{"accepted":1,"rejected":[]}`.
 3. To post other runs, change `testKey` and `result` in the body, and give each run a new `externalRunId`. Resending the same `externalRunId` for a test is accepted and ignored.
-4. A run proves a changed requirement only when it covers the new text. After step 5, a run of VENT-15 with no `covers` leaves its link reading **Needs proof for VENT-8 revision 2**, because VENT-15 itself was not updated after VENT-8 changed: re-running an unchanged test is not proof of new text. Add `"covers": {"VENT-8": 2}` to the run (the bench declares it tested revision 2) and post it with a new `externalRunId`: the link turns Proven. Updating VENT-15's description for the new limit and running it again works too.
+4. A run proves a changed requirement only when it covers the new text. After step 5, a run of VENT-15 with no `covers` leaves its link reading **Needs proof for VENT-8 revision 2**, because VENT-15 itself was not updated after VENT-8 changed: re-running an unchanged test is not proof of new text. Add `"covers": {"VENT-8": 2}` to the run (the bench declares it tested revision 2) and post it with a new `externalRunId`: the link turns Proven. Updating VENT-15's description for the new limit and running it again works too, if the update is made by someone other than the person who changed VENT-8 (or the independence rule is off): the author of a change cannot re-prove it by editing the test.
 
 ## 7. Optional: Teamwork Graph
 
@@ -75,16 +75,16 @@ The readiness figures across the steps are 95, 95, 70, 75, 83 and 95 percent.
 
 ## 8. Optional: Rovo agent
 
-On a site with Rovo, open Rovo chat, choose **Tracewright Assessor** and ask "What did the last change to VENT-8 leave unproven?" or "Is release 2.4.0 of VENT ready?". The answer carries the figures of the project page and cites issue keys. Ask "What would changing VENT-8 to 45 seconds leave unproven?": the agent checks the proposed text before anyone edits, answers semantic and high risk, and names the links the edit would leave unproven. The agent lists the tasks it will create and asks you to confirm before it creates any. Status in the submitted build: checked live on 2026-12-11 on the development install; the agent answered both questions with the figures of the project page.
+On a site with Rovo, open Rovo chat, choose **Tracewright Assessor** and ask "What did the last change to VENT-8 leave unproven?" or "Is release 2.4.0 of VENT ready?". The answer carries the figures of the project page and cites issue keys. Ask "What would changing VENT-8 to 5 seconds leave unproven?": the agent checks the proposed text before anyone edits, answers semantic and high risk, and names the links the edit would leave unproven. The agent lists the tasks it will create and asks you to confirm before it creates any. Status in the submitted build: checked live on 2026-12-11 on the development install; the agent answered both questions with the figures of the project page.
 
 ## 9. Optional: MCP
 
-1. In admin.atlassian.com, Apps, Sites, your site, Connected apps, **Tracewright**, switch on the six tools.
+1. As an organisation admin, in admin.atlassian.com, Apps, Sites, your site, Connected apps, **Tracewright**, switch on the six tools.
 2. Point an MCP client at `https://mcp.atlassian.com/forge/5958ea93-dc3e-428e-8277-5355c65141c9` and sign in.
    Claude Code: `claude mcp add --transport http tracewright https://mcp.atlassian.com/forge/5958ea93-dc3e-428e-8277-5355c65141c9`, then run `/mcp` in Claude Code and sign in.
    VS Code (`.vscode/mcp.json`): `{"servers": {"tracewright": {"type": "http", "url": "https://mcp.atlassian.com/forge/5958ea93-dc3e-428e-8277-5355c65141c9"}}}`.
    Any client that supports remote MCP servers with OAuth works the same way.
-3. Call the tool whose name starts with `get-release-readiness` with `projectKey` VENT and `fixVersion` 2.4.0. Then call the one that starts with `check-proposed-edit` with `issueKey` VENT-8 and a `proposedDescription` that changes 30 s to 45 s: it answers semantic and high risk, names the links the edit would leave unproven, and saves nothing. On the development install every tool name ends in `_development`; the production install's names were not listed live.
+3. Call the tool whose name starts with `get-release-readiness` with `projectKey` VENT and `fixVersion` 2.4.0. Then call the one that starts with `check-proposed-edit` with `issueKey` VENT-8 and a `proposedDescription` that changes 10 s to 5 s: it answers semantic and high risk, names the links the edit would leave unproven, and saves nothing. On the development install every tool name ends in `_development`; the production install's names were not listed live.
 
 All six tools read stored results and write nothing. Status in the submitted build: checked live on 2026-12-11 with a minimal MCP client (OAuth 2.1, dynamic client registration, PKCE): tools/list returned the five tools the build had then (a development install adds the suffix `_development` to each name; `check-proposed-edit` was added later and was checked through the Rovo agent, not yet over MCP) and get-release-readiness for VENT 2.4.0 returned 95%, not ready, 1 coverage gap (VENT-14).
 

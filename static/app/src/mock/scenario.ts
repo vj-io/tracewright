@@ -189,7 +189,7 @@ function proof(l: Link, q: Query, st: MockState): Proof {
         ? { state: 'proven', provenBy: { evidenceId: `ev-att-${l.id}`, kind: 'attestation', at: at(q, 5), by: PEOPLE.priya.displayName, summary: 'Link still holds after the alarm delay change.' } }
         : { state: 'suspect', suspectSince: r1Suspect };
   } else if (s >= 2 && (l.from === 'T1' || l.from === 'T2') && l.to === 'R1') {
-    p = s >= 3 ? { state: 'proven', provenBy: run(3, 'pass', 'Apnoea alarm raised at 28.4 s (limit 30 s)') } : { state: 'suspect', suspectSince: r1Suspect };
+    p = s >= 3 ? { state: 'proven', provenBy: run(3, 'pass', 'Apnoea alarm raised at 8.4 s (limit 10 s)') } : { state: 'suspect', suspectSince: r1Suspect };
   } else if (l.from === 'T8' && s >= 2) {
     if (s === 2) p = l.to === 'R1' ? { state: 'suspect', suspectSince: r1Suspect } : base;
     else if (s === 3) p = { state: 'failed', provenBy: run(3, 'fail', 'Backup ventilation started 7.4 s after the alarm (limit 5 s)') };
@@ -249,7 +249,7 @@ export function changes(q: Query, st: MockState): ChangeSummary[] {
       issueKey: KEYS.R1,
       classification: 'semantic',
       risk: 'high',
-      reasons: [{ rule: 'NUMBER', before: '20', after: '30' }],
+      reasons: [{ rule: 'NUMBER', before: '20', after: '10' }],
       fromRevision: 1,
       toRevision: 2,
       actor: PEOPLE.marco.displayName,
@@ -257,7 +257,7 @@ export function changes(q: Query, st: MockState): ChangeSummary[] {
       impact: { score: 72.9, suspectLinks: 6, coneNodes: 9 },
       text: {
         before: 'REQ: Apnoea alarm delay\nThe ventilator shall raise a high-priority apnoea alarm within 20 s of the last detected breath.',
-        after: 'REQ: Apnoea alarm delay\nThe ventilator shall raise a high-priority apnoea alarm within 30 s of the last detected breath.',
+        after: 'REQ: Apnoea alarm delay\nThe ventilator shall raise a high-priority apnoea alarm within 10 s of the last detected breath.',
       },
     });
     // No impact row here: a cone with no links would add a second "View impact" button to the Changes tab.
@@ -434,7 +434,7 @@ export function plan(q: Query, st: MockState): PlanItem[] {
           : `${target.key} is now at revision ${revision(l.to, q, st)}; the last passing run was against revision 1.`
         : changeId === R6_CHANGE
           ? `${KEYS.R6} was escalated to a semantic change. Confirm the link still holds.`
-          : `${KEYS.R1} changed (number 20 → 30). Confirm the link still holds.`;
+          : `${KEYS.R1} changed (number 20 → 10). Confirm the link still holds.`;
       const owner = ownerOf(l, q);
       return {
         key,
@@ -472,7 +472,7 @@ export function audit(q: Query, st: MockState): AuditEntry[] {
     add(at(q, step), undefined, 'LINK_STATE_CHANGED', 'link', l.id, { link: linkText(l), from, to });
   const r1Links = LINKS.filter((l) => l.from === 'R1' || l.to === 'R1');
   if (q.step >= 2) {
-    add(at(q, 2), PEOPLE.marco.displayName, 'CHANGE_SEMANTIC', 'issue', KEYS.R1, { rule: 'NUMBER', before: '20', after: '30', revision: 2 });
+    add(at(q, 2), PEOPLE.marco.displayName, 'CHANGE_SEMANTIC', 'issue', KEYS.R1, { rule: 'NUMBER', before: '20', after: '10', revision: 2 });
     r1Links.forEach((l) => stateRow(2, l, 'proven', 'suspect'));
     add(at(q, 2), undefined, 'IMPACT_RECORD_POSTED', 'issue', KEYS.R1, { score: 72.9, suspectLinks: 6 });
     add(r7At(q), PEOPLE.marco.displayName, 'CHANGE_SEMANTIC', 'issue', KEYS.R7, { rule: 'WORD_CHANGED', before: 'record', after: 'store', revision: 2 });
@@ -535,9 +535,10 @@ export function setup(q: Query, st: MockState): SetupView {
 
 // ---- Writes -------------------------------------------------------------------------------
 
-export function attest(linkId: string, note: string, q: Query, st: MockState): LinkView | 'INDEPENDENCE' | null {
+export function attest(linkId: string, note: string, q: Query, st: MockState): LinkView | 'INDEPENDENCE' | 'TEST_LINK' | null {
   const l = linkById(linkId);
   if (!l) return null;
+  if (l.type === 'verifies') return 'TEST_LINK';
   const view = linkView(l, q, st);
   const authorIsMe = view.suspectSince !== undefined; // every scenario change was made by Marco
   if (st.settings.independenceRule && authorIsMe) return 'INDEPENDENCE';

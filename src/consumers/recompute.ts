@@ -374,8 +374,10 @@ export async function processEvidence(evidenceId: string) {
       // Revisions the test was written for, so neither a late report nor a re-run of a test nobody updated
       // proves new text (engine spec 6). Revisions the bench declared are kept as sent; only the test's own entry is added.
       const targets = Object.keys(evidence.covers).length === 0 ? links.map((l) => ({ id: l.toIssueId, linkedAt: l.createdAt })) : [];
-      const changes = (await sql.listChangesForIssues([test, ...targets.map((t) => t.id)])).map(engineChange);
-      await sql.setEvidenceCovers(evidenceId, { ...stampCovers(test, targets, evidence.runAt, changes), ...evidence.covers });
+      const [settings, changeRows] = await Promise.all([getSettings(), sql.listChangesForIssues([test, ...targets.map((t) => t.id)])]);
+      const changes = changeRows.map(engineChange);
+      const covers = stampCovers(test, targets, evidence.runAt, changes, settings.independenceRule);
+      await sql.setEvidenceCovers(evidenceId, { ...covers, ...evidence.covers });
     }
     await evaluateLinks(links);
     if (evidence.graphStatus === 'pending') await pushGraphSync({ type: 'evidence' });

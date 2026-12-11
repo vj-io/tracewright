@@ -36,10 +36,11 @@ const values = (h: RuleHit) =>
         ? ` removed: ${clip(h.before)}`
         : '';
 
-/** "high (number 20 → 30)", "low (reworded only)", or undefined for an editorial change. */
+/** "high (number 20 → 30)", "low (words changed only)", or undefined for an editorial change. */
 export function riskText(classification: Classification, reasons: RuleHit[], escalated = false): string | undefined {
   const risk = changeRisk(classification, reasons, escalated);
-  if (risk !== 'high') return risk && 'low (reworded only)';
+  // Low is a sort order, not a safety verdict: the change is still semantic and its links still need proof.
+  if (risk !== 'high') return risk && 'low (words changed only; the links still need proof)';
   if (escalated) return 'high (escalated by a person)';
   const hits = reasons.filter((h) => !REWORDING.has(h.rule));
   if (!hits.length) return reasons.length ? 'high (text too large to compare)' : 'high (no rule hits recorded)';

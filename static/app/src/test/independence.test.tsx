@@ -12,7 +12,7 @@ describe('confirming a link you put in question', () => {
     render(<IssuePanel issueKey="VENT-8" projectKey="VENT" />);
     await userEvent.click((await screen.findAllByRole('button', { name: 'Confirm link' }))[0]);
     const dialog = await screen.findByRole('dialog');
-    await userEvent.type(within(dialog).getByLabelText(/Note/), 'Checked against the 30 s delay.');
+    await userEvent.type(within(dialog).getByLabelText(/Note/), 'Checked against the 10 s delay.');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm link' }));
 
     expect(
@@ -30,7 +30,7 @@ describe('confirming a link you put in question', () => {
     render(<IssuePanel issueKey="VENT-8" projectKey="VENT" />);
     await userEvent.click((await screen.findAllByRole('button', { name: 'Confirm link' }))[0]);
     const dialog = await screen.findByRole('dialog');
-    await userEvent.type(within(dialog).getByLabelText(/Note/), 'Checked against the 30 s delay.');
+    await userEvent.type(within(dialog).getByLabelText(/Note/), 'Checked against the 10 s delay.');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm link' }));
     expect(await screen.findByText(/Confirmed by Marco Bianchi/)).toBeTruthy();
     expect(screen.queryByText(/Someone else must confirm it/)).toBeNull();

@@ -29,7 +29,7 @@ export function engineChange(c: ChangeRecord): Change {
     fromRevision: c.fromRevision,
     toRevision: c.toRevision,
     createdAt: c.createdAt,
-    reasons: c.reasons, // the plan ranks a reworded-only change low from these
+    reasons: c.reasons, // the plan ranks a words-only change low from these
     ...(c.actorAccountId ? { actorId: c.actorAccountId } : {}),
     ...(c.escalatedAt ? { escalatedAt: c.escalatedAt } : {}),
     ...(c.escalatedBy ? { escalatedBy: c.escalatedBy } : {}),

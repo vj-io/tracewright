@@ -1,7 +1,7 @@
 // Status: run locally
 // Engine spec section 10: re-verification plan.
 import { compareKeys } from './graph';
-import { latestChangesOnLink } from './proof';
+import { latestChangesOnLink, openChangesOnLink } from './proof';
 import { changeRisk } from './risk';
 import type { Artifact, Change, ChangeRisk, Link, LinkState, Severity } from './types';
 
@@ -53,27 +53,26 @@ export function buildPlan(input: PlanInput): PlanEntry[] {
     const state = input.states.get(link.id) ?? 'unproven';
     if (state === 'proven') return [];
     const type = link.type === 'verifies' ? 'rerun' : 'reconfirm';
-    // The same changes the independence rule looks at, so the plan never proposes someone it would refuse.
     const latest = latestChangesOnLink(link, input.changes);
     const change = latest[0];
     // A re-run of a test nobody updated does not cover the item's new text (spec 6), so say what does.
     const howToRerun =
       type === 'rerun' && change && change.artifactId === link.to
-        ? ` Update ${key(link.from)} for it, have the bench name revision ${change.toRevision}, or confirm the link.`
+        ? ` Update ${key(link.from)} for it and re-run it, or have the bench name revision ${change.toRevision}.`
         : '';
     const risk = state === 'suspect' && change ? changeRisk(change.classification, change.reasons ?? [], !!change.escalatedAt) : undefined;
-    // Wording only: a reviewer's confirmation with a note is the quick path, so the plan offers it first.
-    const rerunToo =
-      type !== 'rerun' || !change
-        ? ''
-        : change.artifactId === link.to
-          ? `, or re-run ${key(link.from)} with the bench naming revision ${change.toRevision}`
-          : `, or re-run ${key(link.from)}`;
+    // Words only: a design link closes with a reviewer's note; a test link still needs a run.
+    const wordsOnlyNext =
+      type !== 'rerun'
+        ? 'A reviewer can confirm the link with a note.'
+        : change && change.artifactId === link.to
+          ? `Re-run ${key(link.from)} after updating it, or with the bench naming revision ${change.toRevision}.`
+          : `Re-run ${key(link.from)}.`;
     const reason =
       state === 'suspect'
         ? change
           ? risk === 'low'
-            ? `Reworded only: ${key(change.artifactId)} changed to revision ${change.toRevision}. A reviewer can confirm the link with a note${rerunToo}.`
+            ? `Words changed only: ${key(change.artifactId)} changed to revision ${change.toRevision}. ${wordsOnlyNext}`
             : `${key(change.artifactId)} changed to revision ${change.toRevision}.${howToRerun}`
           : 'The evidence predates the current revisions.'
         : REASONS[type][state];
@@ -94,7 +93,8 @@ export function buildPlan(input: PlanInput): PlanEntry[] {
       if (testOwner) owner = { accountId: testOwner, source: 'item-owner' };
       else if (lead) owner = { accountId: lead, source: 'project-lead' };
     } else {
-      const authors = new Set(latest.map((c) => c.actorId));
+      // Every change the independence rule could look at (a superset without the covers), so the plan never proposes someone it would refuse.
+      const authors = new Set(openChangesOnLink(link, input.changes).map((c) => c.actorId));
       const independent = (id: string | undefined): id is string => !!id && !authors.has(id);
       const reviewer = input.reviewers.find(independent);
       const itemOwner = byId.get(link.to)?.ownerId;
@@ -107,7 +107,7 @@ export function buildPlan(input: PlanInput): PlanEntry[] {
     return [entry];
   });
 
-  // Severity desc, a reworded change after the rest, rerun before reconfirm, then keys ascending.
+  // Severity desc, a words-only change after the rest, rerun before reconfirm, then keys ascending.
   const low = (p: PlanEntry) => Number(p.risk === 'low');
   return entries.sort(
     (a, b) =>

@@ -146,13 +146,21 @@ describe('rules (spec 4.3)', () => {
 });
 
 describe('conservative choices beyond the spec (rule 11: when unsure, semantic)', () => {
-  it('a unit word counts as UNIT only after a number; elsewhere a change is still semantic', () => {
+  it('a one- or two-letter unit counts as UNIT only after a number; a longer or symbol unit counts anywhere', () => {
     // "a" is ampere after a number, an article elsewhere: vector 19 must not report "UNIT a → an".
     expect(classify('raise a high-priority alarm', 'raise an alarm').reasons.map((h) => h.rule)).toEqual(['DIRECTION']);
     expect(classify('Measured in dB(A).', 'Measured in dB.')).toEqual({
       classification: 'semantic',
-      reasons: [{ rule: 'WORD_CHANGED', before: 'db(a)', after: 'db' }],
+      reasons: [{ rule: 'UNIT', before: 'db(a)', after: 'db' }],
     });
+    // Swapping one pressure unit for another, with no number beside it, is a unit change (judges' probe, round 6).
+    expect(classify('Pressure shown in cmH2O.', 'Pressure shown in mmHg.').reasons.map((h) => h.rule)).toEqual(['UNIT']);
+    expect(classify('Measured in mm.', 'Measured in cm.').reasons.map((h) => h.rule)).toEqual(['WORD_CHANGED']);
+  });
+
+  it('ordinal, timing and loudness words are direction words', () => {
+    expect(classify('Alarm after the last detected breath.', 'Alarm after the first detected breath.').reasons.map((h) => h.rule)).toEqual(['DIRECTION']);
+    expect(classify('The alarm shall be loud.', 'The alarm shall be quiet.').reasons.map((h) => h.rule)).toEqual(['DIRECTION']);
   });
 
   it('removing a space is FORMAT_ONLY only if no protected token appears or disappears', () => {

@@ -96,7 +96,7 @@ export async function readinessView(rel: Release, site: string, project: JiraPro
   });
   const gaps = rel.result.gaps.map((g) => ({ rule: g.rule, item: viewer.ref(g.artifactId) }));
   const processingRuns = await unprocessedRuns(rel.graph.artifacts.filter((a) => a.projectId === rel.projectId));
-  // The change behind each suspect link: a reworded one counts low; anything else, an unknown cause included, high.
+  // The change behind each suspect link: a words-only one counts low; anything else, an unknown cause included, high.
   const lowRisk = links.filter((l) => {
     const change = l.state === 'suspect' && l.suspectChangeId ? ctx.changes.get(l.suspectChangeId) : undefined;
     return !!change && riskOf(change) === 'low';

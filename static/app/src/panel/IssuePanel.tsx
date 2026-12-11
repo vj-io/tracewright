@@ -406,10 +406,14 @@ export function LinksTable({ links, onChanged }: { links: LinkView[]; onChanged:
                 </td>
                 <td className="tw-action">
                   <Stack space="space.050" alignInline="start">
-                    {l.state !== 'proven' ? (
+                    {l.state !== 'proven' && l.type !== 'verifies' ? (
                       <Button spacing="compact" onClick={() => setAttesting(l)}>
                         {ATTEST_LABEL}
                       </Button>
+                    ) : l.state !== 'proven' ? (
+                      <Text size="small" color="color.text.subtle">
+                        Needs a passing run
+                      </Text>
                     ) : null}
                     {l.provenBy ? (
                       <Button spacing="compact" appearance="subtle" onClick={() => setEvidence(l)}>

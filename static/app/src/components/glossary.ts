@@ -30,13 +30,14 @@ export const GLOSSARY = {
       'A number, unit, limit, shall/must, negation, condition, direction (on/off, open/close) or protected term changed, or a person escalated the change.',
   },
   lowRisk: {
-    term: 'Low risk',
-    definition: 'Only wording changed: no number, unit, limit, shall/must, negation, condition, direction or protected term.',
+    term: 'Words changed',
+    definition:
+      'Words changed, but no number, unit, limit, shall/must, negation, condition, direction or protected term. Listed after high-risk changes. Still a change in meaning: its links still need proof.',
   },
 } as const;
 
 /** The risk badge words; the CSV export writes the same. */
-export const RISK_LABEL = { high: 'High risk', low: 'Low risk · reworded' } as const;
+export const RISK_LABEL = { high: 'High risk', low: 'Words changed' } as const;
 
 export type TermKey = keyof typeof GLOSSARY;
 

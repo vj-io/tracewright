@@ -26,7 +26,7 @@ describe('issue sidebar status', () => {
     expect(await screen.findByText('Suspect 6')).toBeTruthy();
     for (const label of ['Proven 0', 'Failed 0', 'Unproven 0']) expect(screen.getByText(label)).toBeTruthy();
     const line = screen.getByText('Semantic').closest('p')!;
-    expect(visibleText(line)).toMatch(/^Semantic: number 20 → 30 · /);
+    expect(visibleText(line)).toMatch(/^Semantic: number 20 → 10 · /);
     expect(screen.getByText(PANEL_HINT)).toBeTruthy();
     expect(screen.queryByText(NOT_TRACED)).toBeNull();
     // Each lozenge is a focusable term whose description is its glossary definition.

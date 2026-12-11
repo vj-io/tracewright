@@ -36,14 +36,24 @@ export function revisionAt(artifactId: string, time: string, changes: Change[]):
  * is stamped at the revision the test was last written for: the item's revision at the later of the link's creation
  * and the test's latest semantic change, and never later than the run. So a late report never proves new text, and a
  * re-run of a test nobody updated after the item changed does not prove the item's new revision.
+ * With `independent` (the independence rule), an edit to the test by the author of the item's revision it would
+ * cover does not count as rewriting the test for it: the author of a change cannot re-prove it by touching the test.
  */
-export function stampCovers(testId: string, targets: { id: string; linkedAt: string }[], runAt: string, changes: Change[]): Covers {
+export function stampCovers(
+  testId: string,
+  targets: { id: string; linkedAt: string }[],
+  runAt: string,
+  changes: Change[],
+  independent = false,
+): Covers {
   const run = toMillis(runAt);
-  const testChange = latestSemanticChange(testId, changes, runAt);
-  const written = testChange ? effectiveAt(testChange) : -Infinity;
+  const testChanges = changes.filter((c) => c.artifactId === testId && isSemantic(c) && effectiveAt(c) <= run).sort(byLatest);
   const covers: Covers = { [testId]: revisionAt(testId, runAt, changes) };
   for (const t of targets) {
-    const basis = Math.min(run, Math.max(toMillis(t.linkedAt), written));
+    const authorOfItem = (tc: Change) => latestSemanticChange(t.id, changes, new Date(effectiveAt(tc)).toISOString())?.actorId === tc.actorId;
+    // ponytail: a test edit by that author is skipped, not undone; an earlier edit by someone else still counts.
+    const written = testChanges.find((tc) => !independent || !tc.actorId || !authorOfItem(tc));
+    const basis = Math.min(run, Math.max(toMillis(t.linkedAt), written ? effectiveAt(written) : -Infinity));
     covers[t.id] = revisionAt(t.id, new Date(basis).toISOString(), changes);
   }
   return covers;
@@ -57,7 +67,8 @@ export function stampLink(link: Link, revisionOf: (artifactId: string) => number
 export type LinkStateResult = { state: LinkState; provenBy?: Evidence; suspectChangeId?: string };
 
 function isCandidate(link: Link, e: Evidence): boolean {
-  if (e.kind === 'attestation') return e.linkId === link.id;
+  // A test link is proven by a run only: a person's note never stands in for a test result.
+  if (e.kind === 'attestation') return link.type !== 'verifies' && e.linkId === link.id;
   if (link.type === 'verifies') return e.kind === 'run' && e.testId === link.from && Object.hasOwn(e.covers, link.to);
   return e.kind === 'baseline' && e.linkId === link.id;
 }
@@ -96,9 +107,22 @@ export function latestChangesOnLink(link: Link, changes: Change[]): Change[] {
     .sort(byLatest);
 }
 
-/** Refuse an attestation by the author of the latest semantic change on either end (spec 6); `ruleOn` is the setting. */
-export function checkIndependence(link: Link, actorId: string, changes: Change[], ruleOn: boolean): IndependenceResult {
-  const own = latestChangesOnLink(link, changes).find((c) => c.actorId === actorId);
+/**
+ * Semantic changes on either end that the link's latest confirmation does not cover, latest first: everything a new
+ * confirmation would sign off. Without `covered` (no confirmation yet, or not known), every semantic change on either end.
+ */
+export function openChangesOnLink(link: Link, changes: Change[], covered: Covers = {}): Change[] {
+  return changes
+    .filter((c) => (c.artifactId === link.from || c.artifactId === link.to) && isSemantic(c) && c.toRevision > (covered[c.artifactId] ?? 0))
+    .sort(byLatest);
+}
+
+/**
+ * Refuse a confirmation by the author of any semantic change on either end since the link was last confirmed (spec 6,
+ * widened: not only the latest change); `covered` is that confirmation's covers, `ruleOn` the setting.
+ */
+export function checkIndependence(link: Link, actorId: string, changes: Change[], ruleOn: boolean, covered: Covers = {}): IndependenceResult {
+  const own = openChangesOnLink(link, changes, covered).find((c) => c.actorId === actorId);
   if (!own) return { allowed: true };
   if (!ruleOn) return { allowed: true, waivedChangeId: own.id };
   return { allowed: false, code: 'INDEPENDENCE_VIOLATION', changeId: own.id };

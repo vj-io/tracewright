@@ -181,9 +181,9 @@ function Hero({ data, action }: { data: Readiness; action: ReactNode }) {
   );
 }
 
-/** "(6 high risk, 3 low risk)" after the suspect count; nothing when no link is suspect. */
+/** "(6 high risk, 3 words changed)" after the suspect count; nothing when no link is suspect. */
 export const riskSplit = (counts: Readiness['counts'], split?: Readiness['suspectRisk']) =>
-  split && counts.suspect > 0 ? `(${split.high} high risk, ${split.low} low risk)` : '';
+  split && counts.suspect > 0 ? `(${split.high} high risk, ${split.low} words changed)` : '';
 
 export function StateBar({ counts, suspectRisk }: { counts: Readiness['counts']; suspectRisk?: Readiness['suspectRisk'] }) {
   const split = riskSplit(counts, suspectRisk);

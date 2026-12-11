@@ -9,6 +9,7 @@ export {
   checkIndependence,
   escalate,
   latestChangesOnLink,
+  openChangesOnLink,
   latestSemanticChange,
   linkState,
   revisionAt,

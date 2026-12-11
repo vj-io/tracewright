@@ -76,7 +76,7 @@ describe('risk from stored changes', () => {
     expect(r.percent).toBe(Math.floor((100 * r.counts.proven) / r.counts.units));
   });
 
-  it('the plan puts the reworded change after the number change and says how to close it', async () => {
+  it('the plan puts the words-only change after the number change and says how to close it', async () => {
     await numberThenRewording();
     const items: any[] = await call('getPlan', { projectKey: 'VENT', fixVersion: '2.4.0' });
     expect(items.map((i) => `${i.type} ${i.link.from.issueKey}→${i.link.to.issueKey} ${i.risk}`)).toEqual([
@@ -91,19 +91,20 @@ describe('risk from stored changes', () => {
       'reconfirm VENT-12→VENT-5 low',
     ]);
     expect(items[6].reason).toBe(
-      'Reworded only: VENT-12 changed to revision 2. A reviewer can confirm the link with a note, or re-run VENT-20 with the bench naming revision 2.',
+      'Words changed only: VENT-12 changed to revision 2. Re-run VENT-20 after updating it, or with the bench naming revision 2.',
     );
-    expect(items[0].reason).toBe('VENT-8 changed to revision 2. Update VENT-15 for it, have the bench name revision 2, or confirm the link.');
+    expect(items[0].reason).toBe('VENT-8 changed to revision 2. Update VENT-15 for it and re-run it, or have the bench name revision 2.');
+    expect(items[8].reason).toBe('Words changed only: VENT-12 changed to revision 2. A reviewer can confirm the link with a note.');
   });
 
   it('the posted impact record states the risk', async () => {
     await numberThenRewording();
     const record = (key: string) => JSON.stringify(jira.comments.find((c) => c.issueId === issueByKey(key)!.id)?.body);
     expect(record('VENT-8')).toContain('Risk: high (number 20 → 30)');
-    expect(record('VENT-12')).toContain('Risk: low (reworded only)');
+    expect(record('VENT-12')).toContain('Risk: low (words changed only; the links still need proof)');
     // The record's plan reads the stored reasons too (lib/ledger engineChange), so its lines say how a rewording closes.
-    expect(record('VENT-12')).toContain('Reworded only:');
-    expect(record('VENT-8')).not.toContain('Reworded only:');
+    expect(record('VENT-12')).toContain('Words changed only:');
+    expect(record('VENT-8')).not.toContain('Words changed only:');
   });
 
   it('a protected term set for the project is stored as its own hit and ranks high', async () => {
@@ -128,11 +129,11 @@ describe('risk from stored changes', () => {
 });
 
 describe('Rovo actions say the risk', () => {
-  it('get-impact-cone names a reworded change as low risk', async () => {
+  it('get-impact-cone names a words-only change', async () => {
     await numberThenRewording();
     const res: any = await actions.actGetImpactCone({ issueKey: 'VENT-12' }, { principal: { accountId: 'priya' } });
     expect(res.change.risk).toBe('low');
-    expect(res.summary).toMatch(/^VENT-12 changed from revision 1 to 2 on 2026-12-19 06:05 UTC, low risk: reworded only \(WORD_CHANGED "relief" to "safety"\)\. /);
+    expect(res.summary).toMatch(/^VENT-12 changed from revision 1 to 2 on 2026-12-19 06:05 UTC, words changed only, no number, unit, limit or protected term \(WORD_CHANGED "relief" to "safety"\)\. /);
   });
 
   it('check-proposed-edit ranks the proposal: a number is high, a rewording low, a typo has no risk', async () => {
@@ -146,7 +147,7 @@ describe('Rovo actions say the risk', () => {
     expect(number.summary).toMatch(/^The proposed edit to VENT-8 is a semantic change, high risk \(NUMBER "20" to "45"\)\. /);
     const reworded = await check(text.replace('detected', 'sensed'));
     expect(reworded).toMatchObject({ classification: 'semantic', risk: 'low' });
-    expect(reworded.summary).toMatch(/^The proposed edit to VENT-8 is a semantic change, low risk: reworded only \(WORD_CHANGED "detected" to "sensed"\)\. /);
+    expect(reworded.summary).toMatch(/^The proposed edit to VENT-8 is a semantic change, words changed only, no number, unit, limit or protected term \(WORD_CHANGED "detected" to "sensed"\)\. /);
     const typo = await check(text.replace('alarm', 'alram'));
     expect(typo.classification).toBe('editorial');
     expect(typo.risk).toBeUndefined();

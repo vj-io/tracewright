@@ -24,7 +24,7 @@ const day = (iso: string) => {
 const RANK = { high: 0, low: 1 } as const;
 const rank = (c: ChangeSummary) => (c.risk ? RANK[c.risk] : 2);
 
-/** Newest day first; within a day high risk, then low risk, then editorial, each newest first. */
+/** Newest day first; within a day high risk, then words changed, then editorial, each newest first. */
 export const byDayThenRisk = (list: ChangeSummary[]) =>
   [...list].sort((a, b) => day(b.at) - day(a.at) || rank(a) - rank(b) || Date.parse(b.at) - Date.parse(a.at));
 

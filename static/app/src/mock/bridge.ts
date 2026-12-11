@@ -56,6 +56,7 @@ const handlers: Handlers = {
   attestLink: (p, q) => {
     if (!p.note.trim()) return fail('VALIDATION', 'A note is required.');
     const r = S.attest(p.linkId, p.note.trim(), q, state);
+    if (r === 'TEST_LINK') return fail('VALIDATION', 'This is a test link. Only a passing run proves it.');
     if (r === 'INDEPENDENCE')
       return fail('INDEPENDENCE_VIOLATION', 'The person confirming made the change that put this link in question.');
     return r ? ok(r) : fail('NOT_FOUND', 'This link no longer exists.');

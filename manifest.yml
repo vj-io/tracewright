@@ -132,7 +132,7 @@ modules:
         - What did the last change to VENT-8 leave unproven?
         - Is release 2.4.0 of VENT ready?
         - Plan the re-verification for VENT-8.
-        - What would changing VENT-8 to 30 seconds leave unproven?
+        - What would changing VENT-8 to 5 seconds leave unproven?
       actions:
         - get-impact-cone
         - list-open-proof
@@ -264,8 +264,8 @@ modules:
       actionVerb: GET
       description: Before an edit is made, says whether proposed new text for a
         traced item is editorial or semantic, its risk (high, or low when only
-        wording changed), which rules fired, and which links would lose their
-        proof. Saves nothing.
+        words changed; a low change still needs proof), which rules fired, and
+        which links would lose their proof. Saves nothing.
       inputs:
         issueKey:
           title: Issue key

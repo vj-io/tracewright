@@ -20,14 +20,14 @@ const describedBy = (text: string) => {
 };
 
 describe('risk badge', () => {
-  it('the issue panel banner shows High risk for the 20 → 30 s change, with its plain definition', async () => {
+  it('the issue panel banner shows High risk for the 20 → 10 s change, with its plain definition', async () => {
     mockUrl('issue=VENT-8&step=2');
     render(<IssuePanel issueKey="VENT-8" projectKey="VENT" />);
     await screen.findByText(/6 links suspect/);
     expect(describedBy(RISK_LABEL.high)).toBe(GLOSSARY.highRisk.definition);
   });
 
-  it('the sidebar status of a reworded item says Low risk · reworded', async () => {
+  it('the sidebar status of a words-only item says Words changed', async () => {
     mockUrl('module=tw-issue-status&issue=VENT-14&step=2');
     render(<App />);
     expect(await screen.findByText(RISK_LABEL.low)).toBeTruthy();
@@ -43,7 +43,7 @@ describe('Changes tab', () => {
     expect(within(table).getByText(RISK_LABEL.high)).toBeTruthy();
     expect(within(table).getByText(RISK_LABEL.low)).toBeTruthy();
     expect(within(table).getByLabelText(`Impact score: ${SCORE_HELP}`)).toBeTruthy();
-    expect(within(table).getByLabelText(`High risk: ${GLOSSARY.highRisk.definition} Low risk: ${GLOSSARY.lowRisk.definition}`)).toBeTruthy();
+    expect(within(table).getByLabelText(`High risk: ${GLOSSARY.highRisk.definition} Words changed: ${GLOSSARY.lowRisk.definition}`)).toBeTruthy();
   });
 
   it('lists high risk first within a day, days newest first', () => {
@@ -87,8 +87,8 @@ describe('plan and readiness', () => {
   it('readiness splits the suspect count by risk', async () => {
     mockUrl('module=tw-release-page&step=2');
     render(<App />);
-    expect(await screen.findByText('(6 high risk, 0 low risk)')).toBeTruthy();
-    expect(riskSplit({ units: 9, proven: 0, suspect: 9, failed: 0, unproven: 0 }, { high: 6, low: 3 })).toBe('(6 high risk, 3 low risk)');
+    expect(await screen.findByText('(6 high risk, 0 words changed)')).toBeTruthy();
+    expect(riskSplit({ units: 9, proven: 0, suspect: 9, failed: 0, unproven: 0 }, { high: 6, low: 3 })).toBe('(6 high risk, 3 words changed)');
     expect(riskSplit({ units: 9, proven: 9, suspect: 0, failed: 0, unproven: 0 }, { high: 0, low: 0 })).toBe('');
   });
 });

@@ -152,6 +152,29 @@ describe('panel resolvers', () => {
     expect(db.evidence.size).toBe(before);
   });
 
+  it('attestLink refuses a test link: only a passing run proves it', async () => {
+    await seedVx200();
+    await changeR1();
+    const link = [...db.links.values()].find((l) => l.toIssueId === issueByKey('VENT-8')!.id && l.linkType === 'verifies')!;
+    const before = db.evidence.size;
+    const res = await call('attestLink', { linkId: link.linkId, note: 'Looks fine' }, 'priya');
+    expect(res).toMatchObject({ ok: false, error: { code: 'VALIDATION' } });
+    expect(res.error.message).toMatch(/is a test link\. Only a passing run of VENT-\d+ proves it\.$/);
+    expect(db.evidence.size).toBe(before);
+  });
+
+  it('attestLink refuses the author of an earlier change even after someone else edits the item again', async () => {
+    await seedVx200();
+    await changeR1();
+    vi.setSystemTime(new Date('2026-12-19T06:04:00Z'));
+    const issueId = editDescription('VENT-8', 'last detected breath', 'last sensed breath', 'lee');
+    queued.push({ queue: 'tw-recompute', body: { type: 'issue', issueId, eventType: 'avi:jira:updated:issue', actorAccountId: 'lee' } });
+    await drain({ recompute });
+    const link = [...db.links.values()].find((l) => l.fromIssueId === issueByKey('VENT-8')!.id && l.linkType === 'implements')!;
+    expect(await call('attestLink', { linkId: link.linkId, note: 'Still holds' }, 'marco')).toMatchObject({ ok: false, error: { code: 'INDEPENDENCE_VIOLATION' } });
+    expect(await call('attestLink', { linkId: link.linkId, note: 'Still holds' }, 'priya')).toMatchObject({ ok: true, data: { state: 'proven' } });
+  });
+
   it('attestLink needs edit permission and a note', async () => {
     await seedVx200();
     const link = [...db.links.values()][0];
@@ -291,6 +314,32 @@ describe('setup resolvers', () => {
     const res = await call('simulateBenchRun', { testKey: 'VENT-15', result: 'fail', summary: 'Alarm late' });
     expect(db.evidence.get(res.data.evidenceId)).toMatchObject({ source: 'simulated', actorAccountId: 'priya', result: 'fail', kind: 'run' });
     expect(await call('simulateBenchRun', { testKey: 'VENT-8', result: 'pass' })).toMatchObject({ ok: false, error: { code: 'VALIDATION' } });
+  });
+
+  it('a run after the change author edited the test does not re-prove the item while the independence rule is on', async () => {
+    await seedVx200();
+    await changeR1();
+    const editTest = (from: string, to: string, at: string) => {
+      vi.setSystemTime(new Date(at));
+      const issueId = editDescription('VENT-15', from, to, 'marco');
+      queued.push({ queue: 'tw-recompute', body: { type: 'issue', issueId, eventType: 'avi:jira:updated:issue', actorAccountId: 'marco' } });
+    };
+    const link = () => [...db.links.values()].find((l) => l.fromIssueId === issueByKey('VENT-15')!.id && l.toIssueId === issueByKey('VENT-8')!.id)!;
+    editTest('measure time', 'measure the time', '2026-12-19T06:04:00Z');
+    await drain({ recompute });
+    vi.setSystemTime(new Date('2026-12-19T06:06:00Z'));
+    // A run that names no revision (as most CI does), so recompute stamps the text the test was written for.
+    await call('simulateBenchRun', { testKey: 'VENT-15', result: 'pass', tested: 'written' });
+    await drain({ recompute });
+    expect(link().state).toBe('suspect');
+    // With the rule off (one person testing alone) the same steps re-prove it.
+    kv.set('settings', { ...(kv.get('settings') as object), independenceRule: false });
+    editTest('measure the time', 'measure time', '2026-12-19T06:08:00Z');
+    await drain({ recompute });
+    vi.setSystemTime(new Date('2026-12-19T06:10:00Z'));
+    await call('simulateBenchRun', { testKey: 'VENT-15', result: 'pass', tested: 'written' });
+    await drain({ recompute });
+    expect(link().state).toBe('proven');
   });
 
   it('simulateBenchRun refuses a test outside the demo project, and the link view names a simulated run', async () => {

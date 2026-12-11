@@ -27,7 +27,7 @@ const CLASSES = [
   ['MODAL', words('shall must should may will can might')],
   ['NEGATION', words('not no never none without neither nor cannot')],
   ['LOGIC', words('and or if unless only except all any each every when while until')],
-  ['DIRECTION', words('high low open opens close closes closed on off enable enabled disable disabled increase decrease start stop upper lower audible visual pass fail true false')],
+  ['DIRECTION', words('high low open opens close closes closed on off enable enabled disable disabled increase decrease start stop upper lower audible visual pass fail true false first last initial final next previous early late earlier later earliest latest loud quiet louder quieter faster slower')],
 ] as const;
 
 const isNumber = (token: string | undefined) => token !== undefined && NUMBER_RE.test(token);
@@ -74,14 +74,15 @@ export function tokenize(text: string): string[] {
   return tokens.map((t, i) => (Object.hasOwn(UNIT_ALIASES, t) && isNumber(tokens[i - 1]) ? UNIT_ALIASES[t] : t));
 }
 
-// Protected classes of tokens[i]. A unit word counts only right after a number, so the
-// article "a" or the word "m" in prose is not reported as a unit (it stays semantic anyway).
+// Protected classes of tokens[i]. A one- or two-letter unit counts only right after a number, so the
+// article "a" or the word "m" in prose is not reported as a unit (it stays semantic anyway). A longer
+// or symbol unit (cmh2o, mmhg, bpm, °c) counts anywhere, so swapping one unit for another ranks high.
 function classesAt(tokens: string[], i: number): string[] {
   const token = tokens[i];
   const hits: string[] = isNumber(token) ? ['NUMBER'] : [];
   for (const [rule, set] of CLASSES) {
     if (!set.has(token)) continue;
-    if (rule === 'UNIT' && !isNumber(tokens[i - 1])) continue;
+    if (rule === 'UNIT' && /^[a-z]{1,2}$/.test(token) && !isNumber(tokens[i - 1])) continue;
     hits.push(rule);
   }
   return hits;

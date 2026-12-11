@@ -34,9 +34,9 @@ describe('buildPlan (spec 10)', () => {
     expect(plan.map((p) => p.key)).toEqual(['20013:chg-r1', '20014:chg-r1', '20020:chg-r1', '20005:chg-r1', '20011:chg-r1', '20012:chg-r1']);
     expect(plan.every((p) => p.changeId === 'chg-r1')).toBe(true);
     expect(plan.map((p) => p.reason)).toEqual([
-      'VENT-8 changed to revision 2. Update VENT-15 for it, have the bench name revision 2, or confirm the link.',
-      'VENT-8 changed to revision 2. Update VENT-16 for it, have the bench name revision 2, or confirm the link.',
-      'VENT-8 changed to revision 2. Update VENT-22 for it, have the bench name revision 2, or confirm the link.',
+      'VENT-8 changed to revision 2. Update VENT-15 for it and re-run it, or have the bench name revision 2.',
+      'VENT-8 changed to revision 2. Update VENT-16 for it and re-run it, or have the bench name revision 2.',
+      'VENT-8 changed to revision 2. Update VENT-22 for it and re-run it, or have the bench name revision 2.',
       'VENT-8 changed to revision 2.',
       'VENT-8 changed to revision 2.',
       'VENT-8 changed to revision 2.',

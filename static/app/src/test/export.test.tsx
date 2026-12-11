@@ -111,8 +111,8 @@ describe('csv tables', () => {
     const rows = parseCsv(changesCsv(changes));
     expect(rows[0]).toEqual(CHANGES_HEADER);
     expect(rows.slice(1).map((r) => [r[0], r[2], r[3], r[4], r[5], r[6], r[7]])).toEqual([
-      ['VENT-14', 'Marco Bianchi', 'Semantic', 'Low risk · reworded', 'word changed', 'record', 'store'],
-      ['VENT-8', 'Marco Bianchi', 'Semantic', 'High risk', 'number', '20', '30'],
+      ['VENT-14', 'Marco Bianchi', 'Semantic', 'Words changed', 'word changed', 'record', 'store'],
+      ['VENT-8', 'Marco Bianchi', 'Semantic', 'High risk', 'number', '20', '10'],
       ['VENT-13', 'Marco Bianchi', 'Editorial', '', 'spelling', 'adjustible', 'adjustable'],
     ]);
   });

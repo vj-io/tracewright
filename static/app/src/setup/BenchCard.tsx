@@ -20,7 +20,7 @@ type Option = { label: string; value: string };
 
 export function sampleCurl(url: string, testKey: string, nowIso: string): string {
   const body = {
-    runs: [{ externalRunId: 'bench-0001', testKey, result: 'pass', runAt: nowIso, summary: 'Apnoea alarm raised at 28.4 s (limit 30 s)' }],
+    runs: [{ externalRunId: 'bench-0001', testKey, result: 'pass', runAt: nowIso, summary: 'Apnoea alarm raised at 8.4 s (limit 10 s)' }],
   };
   return [
     `curl -X POST '${url}' \\`,

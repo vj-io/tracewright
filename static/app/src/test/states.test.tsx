@@ -108,10 +108,11 @@ describe('panel content', () => {
     mockUrl('issue=VENT-8&step=2');
     panel();
     expect(await screen.findByText(/6 links suspect/)).toBeTruthy();
-    expect(screen.getByText('20 → 30')).toBeTruthy();
+    expect(screen.getByText('20 → 10')).toBeTruthy();
     expect(screen.getAllByText('Suspect').length).toBeGreaterThanOrEqual(6);
-    // Every non-proven link, test links included, has the same Confirm link button, and says which text needs proof.
-    expect(screen.getAllByRole('button', { name: 'Confirm link' })).toHaveLength(6);
+    // Design links get Confirm link; a test link only a passing run proves, and every row says which text needs proof.
+    expect(screen.getAllByRole('button', { name: 'Confirm link' })).toHaveLength(3);
+    expect(screen.getAllByText('Needs a passing run')).toHaveLength(3);
     expect(screen.getAllByText('Needs proof for VENT-8 revision 2')).toHaveLength(6);
   });
 
@@ -128,11 +129,11 @@ describe('change banner', () => {
     mockUrl('module=tw-proof-panel&issue=VENT-8&step=2');
     panel();
     const toggle = await screen.findByRole('button', { name: 'Show the edit' });
-    expect(screen.queryByText(/within 30 s of the last detected breath/)).toBeNull();
+    expect(screen.queryByText(/within 10 s of the last detected breath/)).toBeNull();
     await userEvent.click(toggle);
     expect(screen.getByText(/within 20 s of the last detected breath/)).toBeTruthy();
-    expect(screen.getByText(/within 30 s of the last detected breath/)).toBeTruthy();
+    expect(screen.getByText(/within 10 s of the last detected breath/)).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Hide the edit' }));
-    expect(screen.queryByText(/within 30 s of the last detected breath/)).toBeNull();
+    expect(screen.queryByText(/within 10 s of the last detected breath/)).toBeNull();
   });
 });

@@ -88,7 +88,7 @@ function openParts(counts: { suspect: number; failed: number; unproven: number }
   ].flatMap(([n, text]) => ((n as number) > 0 ? [text as string] : []));
 }
 
-const riskWords = (risk: ChangeRisk | undefined) => (risk === 'low' ? ', low risk: reworded only' : risk === 'high' ? ', high risk' : '');
+const riskWords = (risk: ChangeRisk | undefined) => (risk === 'low' ? ', words changed only, no number, unit, limit or protected term' : risk === 'high' ? ', high risk' : '');
 const reasonText = (r: RuleHit) => (r.before !== undefined || r.after !== undefined ? `${r.rule} "${r.before ?? ''}" to "${r.after ?? ''}"` : r.rule);
 const day = (iso: string) => `${iso.slice(0, 16).replace('T', ' ')} UTC`;
 

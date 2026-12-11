@@ -114,14 +114,14 @@ describe('plan order with risk', () => {
     ]);
   });
 
-  it('a reworded change says so and offers a confirmation with a note; a high-risk one keeps the plain reason', () => {
+  it('a words-only change says so: a design link closes with a note, a test link still needs a run; a high-risk one keeps the plain reason', () => {
     const reasons = new Map(plan().map((p) => [p.line, p.reason]));
     expect(reasons.get('rerun T1→R1 3 low')).toBe(
-      'Reworded only: VENT-8 changed to revision 2. A reviewer can confirm the link with a note, or re-run VENT-15 with the bench naming revision 2.',
+      'Words changed only: VENT-8 changed to revision 2. Re-run VENT-15 after updating it, or with the bench naming revision 2.',
     );
-    expect(reasons.get('reconfirm R2→R1 3 low')).toBe('Reworded only: VENT-8 changed to revision 2. A reviewer can confirm the link with a note.');
+    expect(reasons.get('reconfirm R2→R1 3 low')).toBe('Words changed only: VENT-8 changed to revision 2. A reviewer can confirm the link with a note.');
     expect(reasons.get('rerun T5→R4 3 high')).toBe(
-      'VENT-11 changed to revision 2. Update VENT-19 for it, have the bench name revision 2, or confirm the link.',
+      'VENT-11 changed to revision 2. Update VENT-19 for it and re-run it, or have the bench name revision 2.',
     );
     expect(reasons.get('reconfirm R4→C2 3 high')).toBe('VENT-11 changed to revision 2.');
   });
@@ -173,9 +173,9 @@ describe('impact record risk line', () => {
     expect(two).toContain('Risk: high (number 20 → 30 and 1 more)');
   });
 
-  it('says reworded only for a low-risk change, and nothing for an editorial one', () => {
+  it('says words changed only for a low-ranked change, and nothing for an editorial one', () => {
     const s = loadSeed();
-    expect(record(r1Change(s), [{ rule: 'WORD_CHANGED', before: 'sounds', after: 'is sounded' }])).toContain('Risk: low (reworded only)');
+    expect(record(r1Change(s), [{ rule: 'WORD_CHANGED', before: 'sounds', after: 'is sounded' }])).toContain('Risk: low (words changed only; the links still need proof)');
     const editorial = record({ ...r1Change(s), classification: 'editorial', toRevision: 1 }, [{ rule: 'SPELLING', before: 'teh', after: 'the' }]);
     expect(editorial.some((l) => l.startsWith('Risk:'))).toBe(false);
   });

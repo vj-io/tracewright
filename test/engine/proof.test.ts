@@ -5,6 +5,7 @@ import {
   checkIndependence,
   escalate,
   latestChangesOnLink,
+  openChangesOnLink,
   latestSemanticChange,
   linkState,
   revisionAt,
@@ -93,6 +94,19 @@ describe('stamping covers (spec 6)', () => {
     expect(stampCovers('T', linked(T2), T3, [rChange])).toEqual({ T: 1, R: 2, X: 1 });
   });
 
+  it('with the independence rule, a test edit by the author of the item change does not re-prove it', () => {
+    // marco changed R, then edited T himself (judges' probe, round 6): his run still covers R's old text.
+    expect(stampCovers('T', linked(T0), T3, [rChange, tChange(T2)], true)).toEqual({ T: 2, R: 1, X: 1 });
+    // The rule off (one person testing alone): his edit counts.
+    expect(stampCovers('T', linked(T0), T3, [rChange, tChange(T2)], false)).toEqual({ T: 2, R: 2, X: 1 });
+    // lee updated the test: the run covers R's new text.
+    const lee = change({ id: 'tlee', artifactId: 'T', createdAt: T2, actorId: 'lee' });
+    expect(stampCovers('T', linked(T0), T3, [rChange, lee], true)).toEqual({ T: 2, R: 2, X: 1 });
+    // marco's later edit is skipped, lee's earlier one still counts; X never changed, so it stays at 1.
+    const marcoLater = change({ id: 'tmarco', artifactId: 'T', fromRevision: 2, toRevision: 3, createdAt: '2026-12-03T12:00:00Z' });
+    expect(stampCovers('T', linked(T0), T3, [rChange, lee, marcoLater], true)).toEqual({ T: 3, R: 2, X: 1 });
+  });
+
   it('an attestation or baseline covers both ends at their current revisions', () => {
     expect(stampLink(implementsLink, (id) => (id === 'R' ? 2 : 5))).toEqual({ R: 2, C: 5 });
   });
@@ -159,11 +173,15 @@ describe('linkState (spec 7)', () => {
     expect(stateOf(verifies, [sameRecordedLaterFail, samePass], []).state).toBe('failed');
   });
 
-  it('an attestation is a candidate on both kinds of link; for a design link it re-proves after the change', () => {
+  it('an attestation re-proves a design link after the change; a test link only a run proves', () => {
     const attest = onLink('att', 'attestation', implementsLink, { R: 2, C: 1 }, T2);
     expect(stateOf(implementsLink, [...baseEvidence, attest], [rChange])).toEqual({ state: 'proven', provenBy: attest });
+    // A person's note never stands in for a test result (judges' probe, round 6): not after a change, not over a failed run.
     const attestV = onLink('attV', 'attestation', verifies, { T: 1, R: 2 }, T2);
-    expect(stateOf(verifies, [...baseEvidence, attestV], [rChange]).state).toBe('proven');
+    expect(stateOf(verifies, [...baseEvidence, attestV], [rChange]).state).toBe('suspect');
+    const failedRun = run('f', 'fail', T2, { T: 1, R: 1 }, T2);
+    const noteAfterFail = onLink('attF', 'attestation', verifies, { T: 1, R: 1 }, T3);
+    expect(stateOf(verifies, [failedRun, noteAfterFail], []).state).toBe('failed');
   });
 
   it('a failing attestation never proves a design link (conservative)', () => {
@@ -190,10 +208,15 @@ describe('independence (spec 6)', () => {
     expect(checkIndependence(derives, 'marco', [rChange], true).allowed).toBe(false);
   });
 
-  it('allows another person, and the author of an older change that is no longer the latest', () => {
+  it('refuses the author of any change since the last confirmation, not only the latest; allows authors of covered changes', () => {
     expect(checkIndependence(implementsLink, 'priya', [rChange], true)).toEqual({ allowed: true });
     const newer = change({ id: 'chg2', artifactId: 'R', fromRevision: 2, toRevision: 3, createdAt: T2, actorId: 'lee' });
-    expect(checkIndependence(implementsLink, 'marco', [rChange, newer], true)).toEqual({ allowed: true });
+    // Someone else's later one-word edit does not let marco sign off his own 20 → 30 change (judges' probe, round 6).
+    expect(checkIndependence(implementsLink, 'marco', [rChange, newer], true)).toMatchObject({ allowed: false, changeId: 'chg1' });
+    expect(checkIndependence(implementsLink, 'lee', [rChange, newer], true)).toMatchObject({ allowed: false, changeId: 'chg2' });
+    // A confirmation already covers revision 2: only lee's revision 3 is open.
+    expect(checkIndependence(implementsLink, 'marco', [rChange, newer], true, { R: 2, C: 1 })).toEqual({ allowed: true });
+    expect(openChangesOnLink(implementsLink, [rChange, newer], { R: 2, C: 1 }).map((c) => c.id)).toEqual(['chg2']);
   });
 
   it('with the rule off, allows the author and reports the waived change for the audit log', () => {

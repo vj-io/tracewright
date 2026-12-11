@@ -19,7 +19,7 @@ Answers are filtered by the signed-in user's Jira permissions. Items they cannot
 
 | Tool | Input | Use it to |
 |---|---|---|
-| `check-proposed-edit` | `issueKey`, `proposedSummary` and/or `proposedDescription` | Before an edit: learn whether it is editorial or semantic, its risk (high, or low when only wording changed) and which links it would leave unproven. Saves nothing |
+| `check-proposed-edit` | `issueKey`, `proposedSummary` and/or `proposedDescription` | Before an edit: learn whether it is editorial or semantic, its risk (high, or low when only words changed; a low change still needs proof) and which links it would leave unproven. Saves nothing |
 | `explain-trace` | `issueKey` | See the chain from hazard to test around one item, each link's state, and what proves it |
 | `get-impact-cone` | `issueKey` | See what the latest semantic change to an item left suspect, and what it exposes beyond |
 | `list-open-proof` | `projectKey`, optional `fixVersion` | List suspect, failed and unproven links and coverage gaps |

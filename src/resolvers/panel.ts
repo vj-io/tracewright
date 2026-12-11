@@ -177,14 +177,23 @@ export const panelResolvers: Pick<Handlers, 'getPanel' | 'getCone' | 'listChange
     const viewer = await viewerFor([from, to], await siteUrl(ctx.siteUrl));
     if (!viewer.canSee(from.issueId) || !viewer.canSee(to.issueId)) throw notFound('The link');
     await requireProjectPermission('EDIT_ISSUES', from.projectKey);
+    // A test link is proven by a passing run only (engine proof.ts); a note never stands in for a test result.
+    if (link.linkType === 'verifies')
+      throw new AppError('VALIDATION', `${linkText(from.issueKey, link.linkType, to.issueKey)} is a test link. Only a passing run of ${from.issueKey} proves it.`);
 
-    const [settings, changes] = await Promise.all([getSettings(), sql.listChangesForIssues([from.issueId, to.issueId])]);
+    const [settings, changes, proofs] = await Promise.all([
+      getSettings(),
+      sql.listChangesForIssues([from.issueId, to.issueId]),
+      sql.listEvidenceForLinks([linkId]),
+    ]);
     const engineLinkValue = engineLink(link);
-    const check = checkIndependence(engineLinkValue, ctx.accountId, changes.map(engineChange), settings.independenceRule);
+    // The latest passing confirmation or baseline: every change since it is what this confirmation signs off.
+    const last = proofs.filter((e) => e.result === 'pass').sort((a, b) => (a.runAt < b.runAt ? 1 : a.runAt > b.runAt ? -1 : 0))[0];
+    const check = checkIndependence(engineLinkValue, ctx.accountId, changes.map(engineChange), settings.independenceRule, last?.covers ?? {});
     if (!check.allowed) {
       const own = changes.find((c) => c.changeId === check.changeId);
       const key = own?.issueId === to.issueId ? to.issueKey : from.issueKey;
-      throw new AppError('INDEPENDENCE_VIOLATION', `You made the latest change to ${key}, so someone else must confirm this link.`);
+      throw new AppError('INDEPENDENCE_VIOLATION', `You changed ${key} since this link was last confirmed, so someone else must confirm it.`);
     }
 
     const at = now();
@@ -219,12 +228,8 @@ export const panelResolvers: Pick<Handlers, 'getPanel' | 'getCone' | 'listChange
     await Promise.all([setPending(from.issueId, at), setPending(to.issueId, at)]);
     await pushRecompute([{ type: 'evidence', evidenceId: evidence.evidenceId }]);
 
-    // The state the consumer will store, computed now from the same inputs.
-    const [runs, linkEvidence] = await Promise.all([
-      link.linkType === 'verifies' ? sql.listEvidenceForTests([link.fromIssueId]) : Promise.resolve([]),
-      sql.listEvidenceForLinks([linkId]),
-    ]);
-    const all = new Map([...runs, ...linkEvidence, evidence].map((e) => [e.evidenceId, engineEvidence(e)]));
+    // The state the consumer will store, computed now from the same inputs (a design link: no runs).
+    const all = new Map([...proofs, evidence].map((e) => [e.evidenceId, engineEvidence(e)]));
     const result = linkState(engineLinkValue, { revisionOf, evidence: [...all.values()], changes: changes.map(engineChange) });
     const computed: LinkRecord = {
       ...link,
