@@ -18,15 +18,18 @@ import { ConeView } from '../cone/ConeView';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { EscalateModal } from '../components/EscalateModal';
 import { ResolverView } from '../components/states';
-import { ItemRef, KindLozenge, RelTime, SeverityText, SkeletonBar, StateLozenge } from '../components/ui';
+import { ItemRef, KindLozenge, RelTime, SeverityText, SkeletonBar, StateLozenge, Term, TermHelp } from '../components/ui';
 import { exactTime, plural, ruleValues, ruleWord } from '../format';
 import { useNow, useResolver } from '../hooks';
 
 export const POLL_MS = 5_000;
 export const EDITORIAL_NOTICE_MS = 10 * 60_000;
 
-export function IssuePanel({ issueKey, projectKey }: { issueKey: string; projectKey: string }) {
-  const { state, reload, refresh } = useResolver('getPanel', { issueKey });
+/** The panel's data: re-read every 5 s while a recompute is pending, and whenever Jira says the
+ *  issue changed. The issue sidebar status reads the same call. */
+export function usePanel(issueKey: string) {
+  const handle = useResolver('getPanel', { issueKey });
+  const { state, refresh } = handle;
   const pending = state.status === 'ok' && state.data.pending;
 
   // While a recompute is pending the content stays visible and is re-read every 5 s.
@@ -49,7 +52,11 @@ export function IssuePanel({ issueKey, projectKey }: { issueKey: string; project
       sub?.unsubscribe();
     };
   }, [refresh]);
+  return handle;
+}
 
+export function IssuePanel({ issueKey, projectKey }: { issueKey: string; projectKey: string }) {
+  const { state, reload, refresh } = usePanel(issueKey);
   return (
     <Box padding="space.100">
       <ResolverView
@@ -83,7 +90,10 @@ function PanelBody({ data, projectKey, onChanged }: { data: PanelView; projectKe
             <SeverityText value={data.item.effSeverity} />
           </>
         )}
-        <Text weight="medium">{`${data.proven} of ${plural(data.total, 'link')} proven`}</Text>
+        <Text weight="medium">
+          {`${data.proven} of ${plural(data.total, 'link')} `}
+          <Term term="proven">proven</Term>
+        </Text>
       </Inline>
 
       {data.pending ? (
@@ -162,10 +172,13 @@ function ChangeBanner({
         </SectionMessageAction>,
       ]}
     >
-      <Text as="p">
-        Semantic change <RelTime iso={change.at} />
-        {change.actor ? ` by ${change.actor}` : ''}: <Reasons change={change} />. {plural(suspect, 'link')} suspect.
-      </Text>
+      <Inline space="space.075" alignBlock="start">
+        <Text as="p">
+          Semantic change <RelTime iso={change.at} />
+          {change.actor ? ` by ${change.actor}` : ''}: <Reasons change={change} />. {plural(suspect, 'link')} suspect.
+        </Text>
+        <TermHelp terms={['semantic', 'suspect']} />
+      </Inline>
     </SectionMessage>
   );
 }
@@ -179,7 +192,10 @@ function EditorialNotice({ change, onEscalated }: { change: ChangeSummary; onEsc
         appearance="information"
         actions={<SectionMessageAction onClick={() => setOpen(true)}>Escalate to semantic</SectionMessageAction>}
       >
-        <Text as="p">{`Editorial change: ${words}. No links affected.`}</Text>
+        <Inline space="space.075" alignBlock="start">
+          <Text as="p">{`Editorial change: ${words}. No links affected.`}</Text>
+          <TermHelp terms={['editorial']} />
+        </Inline>
       </SectionMessage>
       {open ? <EscalateModal change={change} onClose={() => setOpen(false)} onDone={onEscalated} /> : null}
     </>
@@ -271,7 +287,10 @@ function IndependenceRefused() {
       <Inline space="space.075" alignBlock="start">
         <ErrorIcon label="Refused" color={token('color.icon.danger')} />
         <Stack space="space.050">
-          <Text color="color.text.danger">You made the change that put this link in question. Someone else must confirm it.</Text>
+          <Inline space="space.075" alignBlock="start">
+            <Text color="color.text.danger">You made the change that put this link in question. Someone else must confirm it.</Text>
+            <TermHelp terms={['independentReviewer']} />
+          </Inline>
           <Text size="small" color="color.text.subtle">
             Testing alone? Turn off &apos;Require an independent reviewer&apos; in{' '}
             <a
@@ -302,7 +321,12 @@ export function LinksTable({ links, onChanged }: { links: LinkView[]; onChanged:
         <thead>
           <tr>
             <th>Link</th>
-            <th>State</th>
+            <th>
+              <Inline space="space.050" alignBlock="center" as="span">
+                State
+                <TermHelp terms={['proven', 'suspect', 'failed', 'unproven']} />
+              </Inline>
+            </th>
             <th>Proven by</th>
             <th className="tw-action">Action</th>
           </tr>

@@ -10,7 +10,7 @@ import type { ChangeSummary } from '@shared/types';
 import { ConeView } from '../cone/ConeView';
 import { EscalateModal } from '../components/EscalateModal';
 import { ResolverView } from '../components/states';
-import { ClassificationLozenge, IssueKey, RelTime } from '../components/ui';
+import { ClassificationLozenge, IssueKey, RelTime, TermHelp } from '../components/ui';
 import { reasonsText } from '../format';
 import { useResolver } from '../hooks';
 
@@ -34,10 +34,28 @@ export function ChangesTab({ projectKey, fixVersion }: { projectKey: string; fix
                 cells: [
                   { key: 'when', content: 'When', width: 11 },
                   { key: 'item', content: 'Item', width: 9 },
-                  { key: 'class', content: 'Classification', width: 12 },
+                  {
+                    key: 'class',
+                    content: (
+                      <Inline space="space.050" alignBlock="center" as="span">
+                        Classification
+                        <TermHelp terms={['semantic', 'editorial']} />
+                      </Inline>
+                    ),
+                    width: 12,
+                  },
                   { key: 'what', content: 'What changed', width: 22 },
                   { key: 'score', content: 'Impact score', width: 9 },
-                  { key: 'suspect', content: 'Suspect links', width: 9 },
+                  {
+                    key: 'suspect',
+                    content: (
+                      <Inline space="space.050" alignBlock="center" as="span">
+                        Suspect links
+                        <TermHelp terms={['suspect']} />
+                      </Inline>
+                    ),
+                    width: 9,
+                  },
                   { key: 'author', content: 'Author', width: 12 },
                   { key: 'action', content: <span className="tw-visually-hidden">Action</span>, width: 16 },
                 ],
