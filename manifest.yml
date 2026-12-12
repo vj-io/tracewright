@@ -21,7 +21,7 @@ modules:
       resolver:
         function: resolver
       title: Tracewright
-      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      icon: https://raw.githubusercontent.com/vj-io/tracewright/main/static/icons/tracewright-light.svg
 
   jira:issueContext:
     # Shown on every issue: a display condition cannot read the configurable kind labels and issue
